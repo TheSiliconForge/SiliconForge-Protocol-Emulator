@@ -3,51 +3,39 @@ project:
   title: "SiliconForge Protocol Emulator"
   author: "Rumali Siddiqua, Muhammad Waleed Akram, Abdul Muiz"
   discord: ""
-  description: "Template adder baseline for a programmable protocol emulator."
+  description: "Dual programmable timed I/O processors"
   language: "Verilog"
-  clock_hz: 0
-
-  # Tile allocation for the current template adder baseline.
-  tiles: "1x1"
-
-  # Must match the module declared in src/project.v.
-  top_module: "tt_um_example"
-
-  # Source files are relative to the src directory.
+  clock_hz: 60000000
+  tiles: "8x4"
+  top_module: "tt_um_siliconforge"
   source_files:
     - "project.v"
+    - "engine.v"
 
-# Pin descriptions for the current template adder.
 pinout:
-  # Dedicated inputs: operand A
-  ui[0]: "Operand A bit 0"
-  ui[1]: "Operand A bit 1"
-  ui[2]: "Operand A bit 2"
-  ui[3]: "Operand A bit 3"
-  ui[4]: "Operand A bit 4"
-  ui[5]: "Operand A bit 5"
-  ui[6]: "Operand A bit 6"
-  ui[7]: "Operand A bit 7"
+  ui[0]: "Host CS active low"
+  ui[1]: "Host SCLK"
+  ui[2]: "Host MOSI"
+  ui[3]: "Input 8"
+  ui[4]: "Input 9"
+  ui[5]: "Input 10"
+  ui[6]: "Input 11"
+  ui[7]: "Input 12"
+  uo[0]: "Host MISO"
+  uo[1]: "Output 8"
+  uo[2]: "Output 9"
+  uo[3]: "Output 10"
+  uo[4]: "Output 11"
+  uo[5]: "Output 12"
+  uo[6]: "Output 13"
+  uo[7]: "Output 14"
+  uio[0]: "Programmable IO 0"
+  uio[1]: "Programmable IO 1"
+  uio[2]: "Programmable IO 2"
+  uio[3]: "Programmable IO 3"
+  uio[4]: "Programmable IO 4"
+  uio[5]: "Programmable IO 5"
+  uio[6]: "Programmable IO 6"
+  uio[7]: "Programmable IO 7"
 
-  # Dedicated outputs: sum modulo 256
-  uo[0]: "Sum bit 0"
-  uo[1]: "Sum bit 1"
-  uo[2]: "Sum bit 2"
-  uo[3]: "Sum bit 3"
-  uo[4]: "Sum bit 4"
-  uo[5]: "Sum bit 5"
-  uo[6]: "Sum bit 6"
-  uo[7]: "Sum bit 7"
-
-  # Bidirectional pins configured as inputs: operand B
-  uio[0]: "Operand B bit 0"
-  uio[1]: "Operand B bit 1"
-  uio[2]: "Operand B bit 2"
-  uio[3]: "Operand B bit 3"
-  uio[4]: "Operand B bit 4"
-  uio[5]: "Operand B bit 5"
-  uio[6]: "Operand B bit 6"
-  uio[7]: "Operand B bit 7"
-
-# Metadata format version
 yaml_version: 6
