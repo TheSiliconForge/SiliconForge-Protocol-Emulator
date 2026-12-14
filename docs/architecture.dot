@@ -1,0 +1,31 @@
+digraph chip {
+ graph [rankdir=LR, bgcolor="#f7fafc", pad=.32, nodesep=.38, ranksep=.5, dpi=160, fontname="DejaVu Sans", fontcolor="#122e44"]
+ node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, fontcolor="#122e44", color="#bdccd8", fillcolor=white, margin=".20,.16"]
+ edge [color="#496879", arrowsize=.65, fontname="DejaVu Sans", fontsize=9, fontcolor="#345064"]
+ host [label="Host SPI\nCS · SCLK · MOSI", fillcolor="#dfedff"]
+ ext [label="Pin samples\n8 UIO + 5 inputs", fillcolor="#dfedff"]
+ sync [label="Two-stage\nsynchronizers"]
+ load [label="32-bit framing\nLoad · verify · start"]
+ mask [label="Pin ownership\nDisjoint masks + lock", fillcolor="#d7f5eb"]
+ e0 [label="Engine 0\n64 × 16 store · PC\nTimer · loop · shifters\nTX + RX FIFOs", fillcolor="#d7f5eb"]
+ e1 [label="Engine 1\n64 × 16 store · PC\nTimer · loop · shifters\nTX + RX FIFOs", fillcolor="#d7f5eb"]
+ out [label="Pin routing\nEnable + open drain"]
+ pins [label="8 UIO\n7 dedicated outputs", fillcolor="#dfedff"]
+ miso [label="Host MISO\nStatus · RX · readback", fillcolor="#dfedff"]
+ {rank=same; mask; e0; e1; mask -> e0 [style=invis]}
+ {rank=same; miso; pins}
+ host -> sync
+ ext -> sync
+ sync -> load
+ sync -> e0
+ sync -> e1
+ load -> mask
+ load -> e0 [dir=both]
+ load -> e1 [dir=both]
+ e0 -> e1 [dir=both,label="  Events"]
+ e0 -> out
+ e1 -> out
+ mask -> out
+ out -> pins
+ load -> miso
+}

@@ -49,3 +49,35 @@ class Host:
         if not self.cmd(8, core) & 4:
             raise BufferError("RX empty")
         return self.cmd(7, core) & 255
+
+
+def gpio_transfer(cs, sclk, mosi, miso, pause):
+    """Build a mode-0 adapter from GPIO setters, a data getter and half-cycle wait."""
+    cs(1)
+    sclk(0)
+    mosi(0)
+    pause()
+
+    def transfer(frame):
+        if len(frame) != 4:
+            raise ValueError("expected one 32-bit frame")
+        result = 0
+        cs(0)
+        try:
+            pause()
+            for byte in frame:
+                for shift in range(7, -1, -1):
+                    mosi((byte >> shift) & 1)
+                    pause()
+                    sclk(1)
+                    result = (result << 1) | int(miso())
+                    pause()
+                    sclk(0)
+            pause()
+        finally:
+            cs(1)
+            sclk(0)
+            pause()
+        return result.to_bytes(4, "big")
+
+    return transfer

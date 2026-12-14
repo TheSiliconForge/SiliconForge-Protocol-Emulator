@@ -1,5 +1,7 @@
 # SiliconForge | Choosing a programmable protocol processor
 
+> **Decision recorded in M1.** The team chose A. This document preserves the original proposals. See the [implemented architecture](docs/architecture.md) for final behavior.
+
 **Recommendation — A, two independent I/O processors.** Each runs a different program at full clock speed. One can receive a UART frame while the other handles a stretched I²C transfer. Both can run entirely different code after a reload. The main uncertainty is the cost and read latency of two instruction memories. Choose B if four simultaneous slower tasks matter more, C for fast reactions to external events, or D for data-dependent packet processing.
 
 This is a design comparison. All sizes and rates below are proposals or arithmetic estimates. No RTL, synthesis or timing results are claimed.
@@ -10,7 +12,7 @@ This is a design comparison. All sizes and rates below are proposals or arithmet
 
 ## What would convince a judge?
 
-The [competition specification](docs/asic_competition_specs_requirements.pdf) puts flexibility first and gives substantial weight to verification and clear writing (pp. 5–6). Our strongest demonstration would be **one hardware build, multiple firmware images, then a protocol chosen by someone else**.
+The supplied competition specification puts flexibility first and gives substantial weight to verification and clear writing (pp. 5–6). Our strongest demonstration would be **one hardware build, multiple firmware images, then a protocol chosen by someone else**.
 
 1. Demonstrate SPI, I²C and UART in that order. Keep every protocol state, frame format and timing sequence in loadable code.
 2. Record the RTL revision, compiled simulator checksum, ISA and assembler version. Ask a teammate to specify a new digital protocol within published pin, timing and storage limits after that freeze.
@@ -21,7 +23,7 @@ The [competition specification](docs/asic_competition_specs_requirements.pdf) pu
 
 | Constraint | Design consequence |
 |---|---|
-| IHP 130 nm CMOS5L, Tiny Tapeout IHP Verilog template, maximum 8×4 tiles (p. 2) | Target 8×4. The current template adder uses 1×1. Roughly 32 × 1,000 logic cells is a planning estimate. FPGA LUT counts cannot establish ASIC fit. Compare mapped cell area early, including storage and read multiplexers. |
+| IHP 130 nm CMOS5L, Tiny Tapeout IHP Verilog template, maximum 8×4 tiles (p. 2) | Target 8×4. The starting template adder used 1×1. Roughly 32 × 1,000 logic cells is a planning estimate. FPGA LUT counts cannot establish ASIC fit. Compare mapped cell area early, including storage and read multiplexers. |
 | 8 inputs, 8 outputs, 8 bidirectional pins plus clock and reset (pp. 4–5) | Expose separate input, output and output-enable paths. Core supply is 1.2 V. Demo board I/O is 3.3 V. Document external pull-ups and any level shifting. |
 | Board supports 60 MHz (p. 4) | Use a single clock and synchronous enables. One tick is about 16.67 ns. Estimated 10 ns pad/mux round trip and roughly 66 MHz output ceiling are unmeasured. A pin toggled every tick makes a 30 MHz square wave. Budget input synchronization, peer delay and jitter separately. |
 | State lost on deselection (p. 5) | Explicit active-low reset on every fresh run. Reload after selection. Keep outputs safe until the host validates an image and starts execution. |
@@ -100,6 +102,6 @@ For A, a 1 MHz SPI bit gives 30 clocks per half-period. For B the same bit gives
 
 ## Sources and scope
 
-- Jane Street, Benjamin Devlin and Anish Singhani, [Protocol Emulator ASIC Competition Specifications](docs/asic_competition_specs_requirements.pdf), supplied six-page copy. Page 1 suggests RP2040 PIO and TI Sitara PRU as inspiration. Pages 2–3 cover rules and entry, pp. 4–5 cover implementation constraints, and pp. 5–6 cover judging and submission. SRAM is allowed subject to fit and precheck. Coordinate macro power and sign-off with the physical-design team if selected.
+- Jane Street, Benjamin Devlin and Anish Singhani, *Protocol Emulator ASIC Competition Specifications*, supplied six-page copy. Page 1 suggests RP2040 PIO and TI Sitara PRU as inspiration. Pages 2–3 cover rules and entry, pp. 4–5 cover implementation constraints, and pp. 5–6 cover judging and submission. SRAM is allowed subject to fit and precheck. Coordinate macro power and sign-off with the physical-design team if selected.
 - Team’s handwritten WhatsApp image dated 14 December 2026 supplies the pin sketch, 60 MHz preference, explicit reset, custom assembler and initial protocols. The separately named `some-main-points.pdf` was unavailable. The processor requirement comes from the team. The FAQ also permits other architectures.
-- [Current template configuration](info.yaml) and [adder RTL](src/project.v) establish the starting point. The four designs, memory depths, loader pin assignments and performance experiments are proposals for selection.
+- Commit `20ed969` contains the starting template configuration and adder RTL. The four designs, memory depths, loader pin assignments and performance experiments are proposals for selection.

@@ -1,42 +1,62 @@
-![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
+# SiliconForge protocol emulator
 
-# Tiny Tapeout Verilog Project Template
+Two independent processors turn short programs into precisely timed digital I/O. A host can replace either program by reloading the chip through four pins. The same RTL implements SPI, I²C, UART, a JTAG data-register scan and a Manchester link.
 
-- [Read the documentation for project](docs/info.md)
+**Try the concurrency test first.** Engine 0 releases SCL and waits for the I²C target to let it rise. Engine 1 transmits 0x52 during the wait. The lower trace shows the eight data bits in wire order, least significant first. The plot comes from the simulated pins.
 
-## What is Tiny Tapeout?
+![UART byte sent while SCL is held low](docs/concurrency.svg)
 
-Tiny Tapeout is an educational project that aims to make it easier and cheaper than ever to get your digital and analog designs manufactured on a real chip.
+## Run the tests
 
-To learn more and get started, visit https://tinytapeout.com.
+Run GNU Make from the repository root with Bash, Python 3, Icarus Verilog and GTKWave on PATH. The main tests need no Python packages. Each individual target prints the transcript, saves it under `build/`, then opens GTKWave after a pass. Close the viewer to return to Make. Use `WAVES=0` for a terminal-only run without VCD generation.
 
-## Set up your Verilog project
+```sh
+make i2c_tb
+make spi_tb WAVES=0
+make uart_tb SIM=modelsim WAVES=0
+make test
+```
 
-1. Add your Verilog files to the `src` folder.
-2. Edit the [info.yaml](info.yaml) and update information about your project, paying special attention to the `source_files` and `top_module` properties. If you are upgrading an existing Tiny Tapeout project, check out our [online info.yaml migration tool](https://tinytapeout.github.io/tt-yaml-upgrade-tool/).
-3. Edit [docs/info.md](docs/info.md) and add a description of your project.
-4. Adapt the testbench to your design. See [test/README.md](test/README.md) for more information.
+| Target | What it checks |
+|---|---|
+| `make engine_tb` | FIFOs, peer events, dedicated pins, store boundary and reselection |
+| `make loader_tb` | Image length, mask conflict, write lock, timeout and reset |
+| `make spi_tb` | Four clock modes with independent transmit and receive payloads |
+| `make i2c_tb` | Combined read, concurrent UART, stretching, ACK, NACK and STOP |
+| `make uart_tb` | Duplex 8N1, baud mismatch and framing error |
+| `make extra_tb` | JTAG scan and four Manchester frames |
+| `make system_tb` or `make tt_um_siliconforge_tb` | All of the above in one simulation |
+| `make test` | Whole RTL suite and assembler checks, headless by default |
+| `make asm` | Assemble every example into hexadecimal words and annotated listings |
+| `make lint` | Verilator RTL lint |
+| `make formal` | Yosys induction proof of wrapper properties |
+| `make synth` | Yosys structural check, generic cell count and netlist |
+| `make netlist_tb WAVES=0` | Same pin tests on the generic netlist, slower than RTL |
 
-The GitHub action will automatically build the ASIC files using [LibreLane](https://www.zerotoasiccourse.com/terminology/librelane/).
+For ModelSim put `vlib`, `vlog` and `vsim` on PATH and append `SIM=modelsim` to an RTL bench. The default is `SIM=icarus`. Both use the same SystemVerilog testbench. Use `make spi_tb VIEWER=true` to produce a VCD without opening a window. GTKWave opens with [a signal layout](test/system.gtkw). Zoom to fit, then zoom into the end of the programming frames to inspect transfers. Bench failures return nonzero.
 
-## Enable GitHub actions to build the results page
+The optional [cocotb test](test/README.md) exercises the Python host and checks individual clock cycles using an independent reference trace. Run it after activating the environment.
 
-- [Enabling GitHub Pages](https://tinytapeout.com/faq/#my-github-action-is-failing-on-the-pages-part)
+```sh
+python3 -m venv build/venv
+source build/venv/bin/activate
+python3 -m pip install -r test/requirements.txt
+make -C test
+```
 
-## Resources
+## Program the chip
 
-- [FAQ](https://tinytapeout.com/faq/)
-- [Digital design lessons](https://tinytapeout.com/digital_design/)
-- [Learn how semiconductors work](https://tinytapeout.com/siliwiz/)
-- [Join the community](https://tinytapeout.com/discord)
-- [Build your design locally](https://www.tinytapeout.com/guides/local-hardening/)
+1. See the [pin map and host commands](docs/programming.md). Select the design and apply reset before loading.
+2. Pick an example from [the firmware guide](docs/firmware.md). Run `python3 tools/assembler.py firmware/spi0.asm` and inspect `build/spi0.lst`.
+3. Use [Host.load](tools/host.py) to write and read back the words, set drive masks, queue data and start both engines on one clock. An external host supplies a four-byte SPI transfer function.
+4. Check status and drain responses. Loading again aborts both engines and clears their FIFOs. There is no persistent program after power loss.
 
-## What next?
+![Architecture overview](docs/architecture.png)
 
-- [Submit your design to the next shuttle](https://app.tinytapeout.com/).
-- Edit [this README](README.md) and explain your design, how it works, and how to test it.
-- Share your project on your social network of choice:
-  - LinkedIn [#tinytapeout](https://www.linkedin.com/search/results/content/?keywords=%23tinytapeout) [@TinyTapeout](https://www.linkedin.com/company/100708654/)
-  - Mastodon [#tinytapeout](https://chaos.social/tags/tinytapeout) [@matthewvenn](https://chaos.social/@matthewvenn)
-  - X (formerly Twitter) [#tinytapeout](https://twitter.com/hashtag/tinytapeout) [@tinytapeout](https://twitter.com/tinytapeout)
-  - Bluesky [@tinytapeout.com](https://bsky.app/profile/tinytapeout.com)
+## Design and evidence
+
+- [Architecture and timing](docs/architecture.md) · [Instruction set](docs/isa.md) · [Firmware and limits](docs/firmware.md)
+- [Verification results and reproducibility](docs/verification.md) · [Tiny Tapeout quick reference](docs/info.md)
+- [Design alternatives](ideas.md) · [Milestones](implementation_plan.md) · [License](LICENSE)
+
+The design targets 8×4 IHP CMOS5L tiles with a nominal 60 MHz clock. RTL, firmware and verification are in scope here. The physical-design team still needs to check technology-mapped area, set timing constraints, close timing, run the Tiny Tapeout GDS flow and precheck, and simulate the final netlist. No frequency or area sign-off is implied by the generic synthesis result.

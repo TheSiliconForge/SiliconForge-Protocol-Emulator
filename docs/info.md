@@ -1,71 +1,23 @@
 ## How it works
 
-This revision contains the Tiny Tapeout template's 8-bit
-combinational adder. It serves as the baseline for validating
-the SiliconForge project's simulation, physical design,
-and documentation workflows.
+SiliconForge contains two timed I/O processors. Each executes a writable 64-word program with explicit pin operations, delays, level waits, branches, shifts and byte queues. A serial host loads and verifies images. Both processors can start together and run independently. The selected clock target is 60 MHz.
 
-The programmable protocol emulator is planned for a later revision.
-
-The current top-level module is `tt_um_example`, implemented
-in `src/project.v`.
-
-### Inputs and outputs
-
-- `ui_in[7:0]` supplies unsigned 8-bit operand A.
-- `uio_in[7:0]` supplies unsigned 8-bit operand B.
-- `uo_out[7:0]` carries the lowest eight bits of A + B.
-- Bit 0 is the least significant bit of each operand and the result.
-
-The output is calculated as:
-
-`uo_out = (A + B) modulo 256`
-
-Any carry beyond bit 7 is discarded.
-
-All eight bidirectional pins are configured as inputs because
-`uio_oe` is zero. The internal `uio_out` signals are tied to zero,
-and their output drivers are disabled.
-
-The adder is combinational and contains no stored state.
-The module does not use `clk`, `rst_n`, or `ena` in its computation.
-When either operand changes, the output updates after the
-combinational propagation delay.
+UI0, UI1 and UI2 accept active-low select, clock and data from the programming host. UO0 returns data. The programs can read UI3–7 and UIO0–7, drive UO1–7, and independently enable UIO0–7. Open-drain mode makes a high request release a bidirectional line. Conflicting output masks prevent startup.
 
 ## How to test
 
-Select the design using the Tiny Tapeout development board's
-normal project-selection procedure.
+Select the project, idle UI0 high and UI1 low, pulse active-low reset for several clocks and reload after every power loss. Use SPI mode 0, MSB first, at 1 MHz to start. Send one four-byte frame per select pulse. To hold UIO0 high, send these hexadecimal frames in order.
 
-Apply operand A to `ui_in[7:0]` and operand B to the
-bidirectional pins `uio[7:0]`.
+```text
+01 00 00 00
+02 00 20 00
+02 01 00 00
+03 00 00 01
+05 00 00 09
+```
 
-After allowing the output to settle, read `uo_out[7:0]`
-and compare it with `(A + B) modulo 256`.
-
-The following values are decimal:
-
-| Operand A | Operand B | Expected output |
-|-----------|-----------|-----------------|
-| 0         | 0         | 0               |
-| 5         | 3         | 8               |
-| 15        | 1         | 16              |
-| 127       | 1         | 128             |
-| 255       | 0         | 255             |
-| 255       | 1         | 0               |
-| 255       | 255       | 254             |
-
-No clock pulses are required for the adder operation.
-The reset input does not change the adder's behavior.
-
-For simulation, drive `ui_in` and `uio_in` with the test
-operands, allow a settling interval, and check `uo_out`.
-Also verify that `uio_oe` and `uio_out` remain zero.
+Read status with `08 00 00 00`. Expect `40 20` in the final two bytes. Release the pin with `01 00 00 00`. The repository includes a Python assembler, host driver, programming guide, and examples for SPI, I²C, UART, JTAG and Manchester signaling. Run `make test` for the headless RTL tests.
 
 ## External hardware
 
-Use the Tiny Tapeout development board with a suitable digital
-stimulus source to drive the input operands. Read the outputs
-using compatible digital inputs or a logic analyzer.
-
-Follow the development board's voltage and connection requirements.
+Provide a digital programming host, common ground and compatible I/O levels. The demo board uses 3.3 V I/O. UO0 is continuously driven. Use separate external pull-ups for I²C SDA and SCL. Connect a suitable target or logic analyzer for each demonstration. Never connect two push-pull outputs together.

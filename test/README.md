@@ -1,47 +1,19 @@
-# Sample testbench for a Tiny Tapeout project
+# Verification entry points
 
-This is a sample testbench for a Tiny Tapeout project. It uses [cocotb](https://docs.cocotb.org/en/stable/) to drive the DUT and check the outputs.
-See below to get started or for more information, check the [website](https://tinytapeout.com/hdl/testing/).
+Run the [main bench](system_tb.sv) from the repository root with `make system_tb WAVES=0`. See the [target list](../README.md) and [verification report](../docs/verification.md). This bench loads assembled firmware over the host pins. It runs on both Icarus and ModelSim.
 
-## Setting up
+## Tiny Tapeout cocotb flow
 
-1. Edit [Makefile](Makefile) and modify `PROJECT_SOURCES` to point to your Verilog files.
-2. Edit [tb.v](tb.v) and replace `tt_um_example` with your module name.
-
-## How to run
-
-To run the RTL simulation:
+The separate [Python regression](test.py) uses the production assembler and host driver. It only observes wrapper ports and can therefore also check an externally generated Tiny Tapeout netlist.
 
 ```sh
-make -B
+# From the repository root
+python3 -m venv build/venv
+source build/venv/bin/activate
+python3 -m pip install -r test/requirements.txt
+make -C test
+python3 -m cocotb_tools.check_results test/results.xml
+gtkwave test/tb.fst test/tb.gtkw
 ```
 
-To run gatelevel simulation, first harden your project and copy `../runs/wokwi/results/final/verilog/gl/{your_module_name}.v` to `gate_level_netlist.v`.
-
-Then run:
-
-```sh
-make -B GATES=yes
-```
-
-If you wish to save the waveform in VCD format instead of FST format, edit tb.v to use `$dumpfile("tb.vcd");` and then run:
-
-```sh
-make -B FST=
-```
-
-This will generate `tb.vcd` instead of `tb.fst`.
-
-## How to view the waveform file
-
-Using GTKWave
-
-```sh
-gtkwave tb.fst tb.gtkw
-```
-
-Using Surfer
-
-```sh
-surfer tb.fst
-```
+The cocotb path retains the template's FST output. For a downstream gate-level run, supply the Tiny Tapeout netlist as `test/gate_level_netlist.v` and set `PDK_ROOT` to the installed CMOS5L PDK parent directory. Then use `make -C test GATES=yes`. The generic Yosys simulation uses a different netlist and is run with `make netlist_tb WAVES=0` at the root.

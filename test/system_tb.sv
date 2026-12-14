@@ -125,25 +125,42 @@ module system_tb;
             end
         end
     endtask
-    task automatic i2c(input string image,input bit nack);
+    task automatic i2c(input string image,input bit nack, parallel_tx);
         integer i;
         reg [7:0] response;
         begin
             cmd(1,0,0);
             od_check=1;
             load(image,0,3,3);
+            if(parallel_tx) begin
+                load("uart_tx",128,4,0);
+                cmd('h86,0,'h52);
+            end
             cmd(6,0,'ha0);
             cmd(6,0,'h22);
             cmd(6,0,'ha1);
             response='h96;
             fork
-                launch(1);
+                launch(parallel_tx ? 3 : 1);
+                if(parallel_tx) begin : concurrent_uart
+                    integer b;
+                    reg [7:0] decoded;
+                    @(negedge bus[2]);
+                    ticks(782);
+                    for(b=0;b<8;b=b+1) begin
+                        decoded[b]=bus[2];
+                        ticks(521);
+                    end
+                    check(bus[2],1,"concurrent UART stop");
+                    check(decoded,'h52,"UART while SCL held low");
+                    check(bus[0],0,"target still stretching");
+                end
                 begin
                     @(negedge bus[1]);
                     check(bus[0],1,"START");
                     @(negedge bus[0]);
                     ext[0]=0;
-                    ticks(500);
+                    ticks(parallel_tx ? 6000 : 500);
                     check(oe[0],0,"SCL released during stretch");
                     ext[0]=1;
                     target_byte('ha0,!nack);
@@ -222,6 +239,63 @@ module system_tb;
                 cmd('h87,0,0);
                 check(result,rx,"UART RX");
             end
+        end
+    endtask
+    task automatic manchester(input [7:0] payload);
+        integer b;
+        begin
+            cmd(1,0,0);
+            load("manchester_tx",0,16,0);
+            load("manchester_rx",128,0,0);
+            cmd(6,0,payload);
+            fork
+                launch(3);
+                begin
+                    @(negedge bus[4]);
+                    ticks(90);
+                    check(bus[4],1,"Manchester preamble");
+                    ticks(45);
+                    for(b=7;b>=0;b=b-1) begin
+                        check(bus[4],payload[b],"Manchester first half");
+                        ticks(30);
+                        check(bus[4],!payload[b],"Manchester second half");
+                        ticks(30);
+                    end
+                end
+            join
+            cmd('h88,0,0);
+            check(result[3:0],4,"Manchester status");
+            cmd('h87,0,0);
+            check(result,payload,"Manchester peer decoder");
+        end
+    endtask
+    task automatic jtag;
+        integer k;
+        reg [7:0] tdi,tdo;
+        reg [18:0] path;
+        begin
+            cmd(1,0,0);
+            load("jtag",0,7,0);
+            cmd(6,0,'h39);
+            tdo='hb6;
+            path=19'b11111_0100_00000001_10;
+            fork
+                launch(1);
+                begin
+                    @(negedge bus[0]);
+                    for(k=0;k<19;k=k+1) begin
+                        if(k>=9 && k<17) ext[3]=tdo[k-9];
+                        @(posedge bus[0]);
+                        check(bus[1],path[18-k],"JTAG TAP TMS");
+                        if(k>=9 && k<17) tdi[k-9]=bus[2];
+                        @(negedge bus[0]);
+                    end
+                    ext[3]=1;
+                    check(tdi,'h39,"JTAG TDI");
+                end
+            join
+            cmd(7,0,0);
+            check(result,tdo,"JTAG TDO");
         end
     endtask
     task automatic engine_test;
@@ -337,15 +411,19 @@ module system_tb;
         if(suite=="spi" || suite=="system")
             for(m=0;m<4;m=m+1) spi(m,$random(seed),$random(seed));
         if(suite=="i2c" || suite=="system") begin
-            i2c("i2c",0);
-            i2c("i2c100",0);
-            i2c("i2c",1);
+            i2c("i2c",0,1);
+            i2c("i2c100",0,0);
+            i2c("i2c",1,0);
         end
         if(suite=="uart" || suite=="system") begin
             uart('h81,'h7e,6250,0);
             uart('h69,'hc3,512,0);
             uart('h00,'h55,530,0);
             uart('hff,'h01,521,1);
+        end
+        if(suite=="extra" || suite=="system") begin
+            jtag();
+            for(m=0;m<4;m=m+1) manchester($random(seed));
         end
         $display("PASS %s cycles=%0d",suite,cycles);
         $finish;

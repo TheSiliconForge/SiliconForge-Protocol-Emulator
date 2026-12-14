@@ -17,3 +17,13 @@ Use one 60 MHz domain. Keep the external programming interface independent of bo
 - Keep examples small enough to run autonomously after loading. Include a software check independent of RTL for timing or execution. Preserve the template's gate-level test entry point.
 - Use Icarus for reproducible tests, GTKWave by default for individual benches, ModelSim batch as a second path and Verilator for lint. Track actual results separately from goals.
 - Leave mapped area, timing closure, gate-level runs requiring the netlist, GDS and precheck explicitly identified if inputs are unavailable. Document AI assistance and the separate blind challenge from ideas.md.
+
+## Milestone record
+
+- M1 (`80af499`) recorded the choice and design envelope.
+- M2 (`44de90c`) introduced the assembler, loader and initial serial protocol images.
+- M3 (`e5bde06`) integrated the processors with the Tiny Tapeout wrapper.
+- M4 (`c12b286`) established the hardware and assembler baseline. Review identified the need for explicit image lengths and an I²C STOP after NACK. START now verifies expected lengths. The revised images issue STOP before reporting the NACK fault.
+- M5 adds JTAG and Manchester firmware, a simultaneous UART and stretched I²C demonstration, a GPIO adapter and the [verification report](docs/verification.md). The RTL and assembler remain identical to M4.
+
+The original Option A sketch was refined to use explicit per-pin instructions, input and output shifters and fixed pin indices. There is no additional side-set field or general-purpose scratch register file. See [architecture limits](docs/architecture.md) and [the complete ISA](docs/isa.md).
