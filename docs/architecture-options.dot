@@ -1,0 +1,26 @@
+digraph options {
+{ rank=same; a; b; c; d; a -> b -> c -> d [style=invis] }
+graph [rankdir=LR, bgcolor="#f8fafc", pad=.3, nodesep=.35, ranksep=.5, dpi=150]
+node [shape=box, style="rounded,filled", color="#abc5d6", fillcolor=white, fontname="DejaVu Sans", fontsize=11, margin=".18,.13", fontcolor="#102f46"]
+edge [color="#527790",arrowsize=.7]
+a [label="A   Two local programs",fillcolor="#baf4df"]
+b [label="B   Shared program store"]
+c [label="C   Event rules"]
+d [label="D   CPU program"]
+a1 [label="Engine 0  •  TX / RX"]
+a2 [label="Engine 1  •  TX / RX"]
+a -> a1
+a -> a2
+a1 -> mask
+a2 -> mask
+mask [label="Disjoint pin masks",fillcolor="#baf4df"]
+b -> slots -> alu
+slots [label="Four fixed time slots"]
+alu [label="One shared datapath"]
+c -> match -> act
+match [label="State + edge or timer"]
+act [label="Action + next state"]
+d -> cpu -> queue
+cpu [label="ALU + capture FIFO"]
+queue [label="Timed output queue"]
+}
