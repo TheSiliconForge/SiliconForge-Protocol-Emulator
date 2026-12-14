@@ -1,0 +1,34 @@
+[size] 1400 820
+[signals_width] 235
+@28
+system_tb.clk
+system_tb.rst_n
+system_tb.ena
+@200
+-Host
+@22
+system_tb.ui[7:0]
+system_tb.uo[7:0]
+system_tb.result[15:0]
+@200
+-Pin bus
+@22
+system_tb.oe[7:0]
+system_tb.val[7:0]
+system_tb.ext[7:0]
+@28
+(0)system_tb.bus[7:0]
+(1)system_tb.bus[7:0]
+(2)system_tb.bus[7:0]
+(3)system_tb.bus[7:0]
+(4)system_tb.bus[7:0]
+(5)system_tb.bus[7:0]
+(6)system_tb.bus[7:0]
+(7)system_tb.bus[7:0]
+@200
+-Control
+@28
+system_tb.dut.locked
+system_tb.dut.rejected
+@22
+system_tb.dut.events[1:0]

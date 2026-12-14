@@ -32,7 +32,8 @@ module tt_um_siliconforge (
     wire [14:0] value [0:1];
     wire [1:0] events;
     wire valid = |data[1:0] && !(|(mask[0] & mask[1])) &&
-                 (!data[0] || length[0] != 0) && (!data[1] || length[1] != 0);
+                 (!data[0] || (length[0] != 0 && length[0] == data[8:2])) &&
+                 (!data[1] || (length[1] != 0 && length[1] == data[15:9]));
     wire start = commit_frame && op == 5 && !locked && valid;
     wire [7:0] addr = commit_frame ? frame[22:15] : frame[7:0];
     wire index = frame[15];
@@ -102,7 +103,7 @@ module tt_um_siliconforge (
             .take(active && op == 7 && pop_valid), .peer_event(events[1-i]), .event_out(events[i]),
             .read_word(read_word[i]), .received(received[i]), .length(length[i]),
             .status(status[i]), .value(value[i]), .driven(raw));
-        assign drive[i] = raw & mask[i];
+        assign drive[i] = locked ? raw & mask[i] : 15'b0;
     end endgenerate
     wire [14:0] outputs = (drive[0] & value[0]) | (drive[1] & value[1]);
     wire [7:0] drain = (od[0] & mask[0][7:0]) | (od[1] & mask[1][7:0]);
@@ -110,4 +111,21 @@ module tt_um_siliconforge (
     assign uio_oe = reset ? 8'b0 : (drive[0][7:0] | drive[1][7:0]) &
                                    ~(drain & outputs[7:0]);
     assign uo_out = reset ? 8'b0 : {outputs[14:8],reply[15]};
+`ifdef FORMAL
+    // The proof abstracts both processors to unconstrained port values.
+    always @* if (!$initstate) begin
+        assert(!locked || !(|(mask[0] & mask[1])));
+        assert(!(|(drive[0] & drive[1])));
+        assert(!(|(drain & uio_out)));
+        assert(locked || (uio_oe == 0 && uo_out[7:1] == 0));
+        assert(!reset || (uio_oe == 0 && uo_out == 0));
+    end
+    always @(posedge clk) begin
+        if (!$initstate && $past(locked && !clear)) begin
+            assert(locked);
+            assert(mask[0] == $past(mask[0]) && mask[1] == $past(mask[1]));
+            assert(od[0] == $past(od[0]) && od[1] == $past(od[1]));
+        end
+    end
+`endif
 endmodule

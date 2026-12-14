@@ -1,0 +1,10 @@
+# Leave all processor outputs arbitrary. Only prove the surrounding control logic.
+read_verilog -formal src/engine.v src/project.v
+blackbox engine
+prep -top tt_um_siliconforge
+delete t:engine
+memory_map
+opt_clean
+setundef -undriven -anyseq
+# Require reset on the first clock. Start checking after it has taken effect.
+sat -seq 3 -set-at 1 rst_n 0 -tempinduct -maxsteps 6 -prove-asserts -verify

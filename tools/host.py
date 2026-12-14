@@ -16,13 +16,18 @@ class Host:
         """Each tuple contains (assembled words, drive mask, open drain mask, TX bytes)."""
         if not 1 <= len(programs) <= 2:
             raise ValueError("need one or two images")
-        self.cmd(1)
+        start = (1 << len(programs))-1
         used = 0
         for i, (words, mask, od, payload) in enumerate(programs):
             if (not 1 <= len(words) <= 64 or mask & used or mask >> 15
-                    or od & ~mask or len(payload) > 4):
+                    or od >> 8 or od & ~mask or len(payload) > 4
+                    or any(not 0 <= w < 65536 for w in words)
+                    or any(not 0 <= b < 256 for b in payload)):
                 raise ValueError("invalid image, pin assignment or payload")
             used |= mask
+            start |= len(words) << (2+7*i)
+        self.cmd(1)
+        for i, (words, mask, od, payload) in enumerate(programs):
             for a, word in enumerate(words):
                 self.cmd(2, i, a, word)
                 if self.cmd(9, i, a) != word:
@@ -31,8 +36,8 @@ class Host:
             self.cmd(4, i, data=od)
             for byte in payload:
                 self.send(i, byte)
-        self.cmd(5, data=(1 << len(programs))-1)
-        if self.cmd(8) & 0x8000:
+        self.cmd(5, data=start)
+        if self.cmd(8) & 0xc000 != 0x4000:
             raise IOError("start rejected")
 
     def send(self, core, byte):

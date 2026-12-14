@@ -1,0 +1,353 @@
+`timescale 1ns/1ps
+module system_tb;
+    reg clk=0, rst_n=0, ena=1;
+    always #8.333 clk = ~clk;
+    reg [7:0] ui=1, ext=255;
+    wire [7:0] uo, val, oe;
+    wire [7:0] bus = (val | ~oe) & ext;
+    tt_um_siliconforge dut(ui,uo,bus,val,oe,ena,clk,rst_n);
+    integer cycles=0;
+    reg od_check=0;
+    always @(posedge clk) begin
+        cycles <= cycles+1;
+        if (cycles > 3000000) $fatal(1,"watchdog");
+        if (od_check && (|(val & oe & 3))) $fatal(1,"open drain drove high");
+        if (!rst_n && oe !== 0) $fatal(1,"drive during reset");
+    end
+    task automatic ticks(input integer n);
+        repeat(n) @(negedge clk);
+    endtask
+    task automatic check(input [15:0] actual, expected, input string what);
+        begin
+            $display("[%0d] %s expected=%h actual=%h",cycles,what,expected,actual);
+            if (actual !== expected) $fatal(1,"Mismatch %s",what);
+        end
+    endtask
+    reg [15:0] result;
+    task automatic cmd(input [7:0] op,a,input [15:0] d);
+        reg [31:0] bits;
+        integer k;
+        begin
+            bits={op,a,d};
+            ui[0]=0;
+            ticks(5);
+            for(k=31;k>=0;k=k-1) begin
+                ui[2]=bits[k];
+                ticks(5);
+                ui[1]=1;
+                if(k<16) result[k]=uo[0];
+                ticks(5);
+                ui[1]=0;
+            end
+            ticks(5);
+            ui[0]=1;
+            ticks(5);
+        end
+    endtask
+    reg [6:0] size0,size1;
+    task automatic launch(input [1:0] which);
+        cmd(5,0,{size1,size0,which});
+    endtask
+    task automatic load(input string file_name,input [7:0] core,input [14:0] mask,input [7:0] od);
+        integer fd,n,r;
+        reg [15:0] word_in;
+        begin
+            fd=$fopen({"build/",file_name,".hex"},"r");
+            if(!fd) $fatal(1,"image missing");
+            n=0;
+            r=$fscanf(fd,"%h",word_in);
+            while(r==1) begin
+                cmd(core|2,n,word_in);
+                cmd(core|9,n,0);
+                if(result!==word_in) $fatal(1,"readback %s[%0d] got %h expected %h",file_name,n,result,word_in);
+                n=n+1;
+                r=$fscanf(fd,"%h",word_in);
+            end
+            $fclose(fd);
+            cmd(core|8,0,0);
+            check(result[10:4],n,file_name);
+            if(core[7]) size1=n;
+            else size0=n;
+            cmd(core|3,0,mask);
+            cmd(core|4,0,od);
+            $display("[%0d] verified %s core=%0d drive=%h od=%h",cycles,file_name,core[7],mask,od);
+        end
+    endtask
+    task automatic spi(input integer mode,input [7:0] tx,rx);
+        integer b,stamp;
+        reg [7:0] got;
+        begin
+            cmd(1,0,0);
+            load($sformatf("spi%0d",mode),0,11,0);
+            cmd(6,0,tx);
+            fork
+                launch(1);
+                begin
+                    @(negedge bus[3]);
+                    check(bus[0],mode[1],"CPOL");
+                    for(b=7;b>=0;b=b-1) begin
+                        if(!mode[0]) ext[2]=rx[b];
+                        @(bus[0]);
+                        if(b!=7 && cycles-stamp!=60) $fatal(1,"SPI bit length %0d",cycles-stamp);
+                        stamp=cycles;
+                        if(mode[0]) ext[2]=rx[b];
+                        else got[b]=bus[1];
+                        @(bus[0]);
+                        if(cycles-stamp!=30) $fatal(1,"SPI half cycle");
+                        if(mode[0]) got[b]=bus[1];
+                    end
+                    @(posedge bus[3]);
+                    check(got,tx,"SPI MOSI");
+                    ext[2]=1;
+                end
+            join
+            cmd(7,0,0);
+            check(result,rx,"SPI MISO");
+        end
+    endtask
+    task automatic target_byte(input [7:0] expected,input bit ack);
+        integer j;
+        reg [7:0] captured;
+        begin
+            for(j=7;j>=0;j=j-1) begin
+                @(posedge bus[0]);
+                captured[j]=bus[1];
+                @(negedge bus[0]);
+            end
+            check(captured,expected,"I2C target decoded");
+            ticks(10);
+            ext[1]=!ack;
+            @(posedge bus[0]);
+            if(ack) begin
+                @(negedge bus[0]);
+                ticks(10);
+                ext[1]=1;
+            end
+        end
+    endtask
+    task automatic i2c(input string image,input bit nack);
+        integer i;
+        reg [7:0] response;
+        begin
+            cmd(1,0,0);
+            od_check=1;
+            load(image,0,3,3);
+            cmd(6,0,'ha0);
+            cmd(6,0,'h22);
+            cmd(6,0,'ha1);
+            response='h96;
+            fork
+                launch(1);
+                begin
+                    @(negedge bus[1]);
+                    check(bus[0],1,"START");
+                    @(negedge bus[0]);
+                    ext[0]=0;
+                    ticks(500);
+                    check(oe[0],0,"SCL released during stretch");
+                    ext[0]=1;
+                    target_byte('ha0,!nack);
+                    if(!nack) begin
+                        target_byte('h22,1);
+                        @(negedge bus[1]);
+                        check(bus[0],1,"repeated START");
+                        @(negedge bus[0]);
+                        target_byte('ha1,1);
+                        for(i=7;i>=0;i=i-1) begin
+                            ext[1]=response[i];
+                            @(posedge bus[0]);
+                            @(negedge bus[0]);
+                            ticks(10);
+                        end
+                        ext[1]=1;
+                        @(posedge bus[0]);
+                        check(bus[1],1,"controller NACK");
+                    end
+                    @(negedge bus[1]);
+                    @(posedge bus[1]);
+                    check(bus[0],1,"STOP");
+                end
+            join
+            ticks(300);
+            cmd(8,0,0);
+            check(result[3:0],nack ? 2 : 4,"I2C status");
+            if(!nack) begin
+                cmd(7,0,0);
+                check(result,response,"I2C response");
+            end
+            od_check=0;
+        end
+    endtask
+    task automatic uart(input [7:0] tx,rx,input integer period,input bit bad);
+        reg [7:0] got;
+        integer j,k;
+        begin
+            cmd(1,0,0);
+            if(period==6250) begin
+                load("uart9600_tx",0,4,0);
+                load("uart9600_rx",128,0,0);
+            end else begin
+                load("uart_tx",0,4,0);
+                load("uart_rx",128,0,0);
+            end
+            cmd(6,0,tx);
+            fork
+                launch(3);
+                begin
+                    @(negedge bus[2]);
+                    ticks(period==6250 ? 9375 : 782);
+                    for(j=0;j<8;j=j+1) begin
+                        got[j]=bus[2];
+                        ticks(period==6250 ? 6250 : 521);
+                    end
+                    check(got,tx,"UART TX");
+                    check(bus[2],1,"UART stop");
+                end
+                begin
+                    ticks(671);
+                    #3 ext[3]=0;
+                    for(k=0;k<8;k=k+1) begin
+                        ticks(period);
+                        #3 ext[3]=rx[k];
+                    end
+                    ticks(period);
+                    ext[3]=!bad;
+                    ticks(period);
+                    ext[3]=1;
+                end
+            join
+            cmd('h88,0,0);
+            check(result[3:0],bad ? 2 : 4,"UART RX status");
+            if(!bad) begin
+                cmd('h87,0,0);
+                check(result,rx,"UART RX");
+            end
+        end
+    endtask
+    task automatic engine_test;
+        integer j;
+        begin
+            cmd(1,0,0);
+            ui[3]=1;
+            load("echo",0,16,0);
+            load("observer",128,256,0);
+            for(j=0;j<4;j=j+1) cmd(6,0,8'h30+j);
+            cmd(8,0,0);
+            check(result[3],1,"TX full");
+            cmd(6,0,'hee); // must not overwrite the oldest byte
+            launch(3);
+            ticks(300);
+            check(uo[1],1,"peer sync and dedicated I/O");
+            cmd(6,0,'h34);
+            cmd(6,0,'h35);
+            cmd(8,0,0);
+            check(result[3:0],5,"blocked at RX full");
+            for(j=0;j<6;j=j+1) begin
+                cmd(7,0,0);
+                check(result,8'hcf-j,"FIFO order after backpressure");
+            end
+            cmd(8,0,0);
+            check(result[3:0],1,"blocked on TX empty");
+            cmd(1,0,0);
+            check(oe,0,"abort releases pins");
+            ui[3]=0;
+            for(j=0;j<64;j=j+1) cmd(2,j, j==0 ? 'ha03f : 'hd000);
+            cmd(2,64,'hffff);
+            cmd(8,0,0);
+            check(result[10:4],64,"store capacity");
+            cmd(5,0,257);
+            cmd(8,0,0);
+            check(result[1:0],2,"fallthrough at address 64 faults");
+            ena=0;
+            ticks(5);
+            ena=1;
+            cmd(8,0,0);
+            check(result,0,"reselection needs new image");
+        end
+    endtask
+    task automatic loader;
+        begin
+            cmd(1,0,0);
+            cmd(2,1,0);
+            cmd(5,0,9);
+            cmd(8,0,0);
+            check(result,'h8000,"reject empty and nonsequential load");
+            // Interrupt a transfer after its first byte. No command may commit.
+            ui[0]=0;
+            repeat(8) begin
+                ticks(5); ui[1]=1;
+                ticks(5); ui[1]=0;
+            end
+            rst_n=0;
+            ui=1;
+            ticks(5);
+            rst_n=1;
+            cmd(8,0,0);
+            check(result,0,"reset during load");
+            cmd(2,0,'h2000);
+            cmd(2,1,'h8000);
+            cmd(5,0,13);
+            cmd(8,0,0);
+            check(result[15],1,"truncated image");
+            cmd(3,0,1);
+            cmd('h83,0,1);
+            cmd(5,0,9);
+            cmd(8,0,0);
+            check(result[15],1,"conflicting masks");
+            cmd('h83,0,0);
+            ext[0]=0;
+            cmd(5,0,9);
+            check(oe,1,"started");
+            cmd(2,2,0);
+            cmd(8,0,0);
+            check(result[10:4],2,"locked write");
+            ticks(65536);
+            cmd(8,0,0);
+            check(result[1:0],2,"timeout fault");
+            check(oe,0,"fault release");
+            ext[0]=1;
+            cmd(1,0,0);
+            cmd(2,0,'h1000);
+            cmd(2,1,'ha001);
+            cmd(3,0,1);
+            cmd(5,0,9);
+            rst_n=0;
+            ticks(5);
+            rst_n=1;
+            cmd(8,0,0);
+            check(result,0,"reset invalidated image");
+        end
+    endtask
+    string suite;
+    integer m,seed;
+    initial begin
+        if(!$value$plusargs("CASE=%s",suite)) suite="system";
+        if($test$plusargs("WAVES")) begin
+            $dumpfile({"build/",suite,".vcd"});
+            $dumpvars(0,system_tb);
+        end
+        size0=0; size1=0;
+        seed=12345;
+        $display("CASE=%s seed=%0d clock=60MHz nominal",suite,seed);
+        ticks(5);
+        rst_n=1;
+        ticks(6);
+        if(suite=="engine" || suite=="system") engine_test();
+        if(suite=="loader" || suite=="system") loader();
+        if(suite=="spi" || suite=="system")
+            for(m=0;m<4;m=m+1) spi(m,$random(seed),$random(seed));
+        if(suite=="i2c" || suite=="system") begin
+            i2c("i2c",0);
+            i2c("i2c100",0);
+            i2c("i2c",1);
+        end
+        if(suite=="uart" || suite=="system") begin
+            uart('h81,'h7e,6250,0);
+            uart('h69,'hc3,512,0);
+            uart('h00,'h55,530,0);
+            uart('hff,'h01,521,1);
+        end
+        $display("PASS %s cycles=%0d",suite,cycles);
+        $finish;
+    end
+endmodule

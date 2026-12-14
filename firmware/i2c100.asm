@@ -63,4 +63,9 @@ wait1 scl 240
 high sda 240
 halt
 nack:
+low scl 180
+low sda 180
+high scl 1
+wait1 scl 240
+high sda 240
 fail
