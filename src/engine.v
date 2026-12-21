@@ -12,23 +12,18 @@ module engine (
     output wire [3:0] status,
     output reg [14:0] value, driven
 );
-    reg [15:0] program_mem [0:63];
-    reg [6:0] size, pc;
+    reg [6:0] pc;
     reg [11:0] delay_count;
     reg [15:0] timeout_count;
     reg [5:0] remaining;
     reg [7:0] tx_shift, rx_shift;
     reg running, fault;
-    reg [7:0] tx [0:3];
-    reg [7:0] rx [0:3];
-    reg [2:0] tw, tr, rw, rr;
-    wire full = tw == {~tr[2],tr[1:0]};
-    wire rx_full = rw == {~rr[2],rr[1:0]};
-    assign received = rw == rr ? 8'b0 : rx[rr[1:0]];
-    assign length = size;
-    assign status = {full, rw != rr, fault, running};
-    wire [15:0] ins = program_mem[locked ? pc[5:0] : addr[5:0]];
-    assign read_word = !locked && addr < {1'b0,size} ? ins : 16'b0;
+    wire [15:0] ins;
+    program_store store (
+        .clk(clk), .clear(clear), .locked(locked), .write_word(write_word),
+        .addr(addr), .data(data), .fetch_addr(pc[5:0]),
+        .instruction(ins), .read_word(read_word), .length(length));
+
     wire [3:0] op = ins[15:12];
     wire [3:0] pin_id = ins[11:8];
     wire [15:0] inputs_ext = {3'b0,pins};
@@ -36,13 +31,25 @@ module engine (
     wire [6:0] target = {1'b0,ins[5:0]};
     wire waiting = (op == 7 && sampled) || (op == 8 && !sampled)
                  || (ins == 16'hf001 && !peer_event);
-    wire illegal = pc >= size || (op >= 1 && op <= 4 && pin_id == 15)
+    wire illegal = pc >= length || (op >= 1 && op <= 4 && pin_id == 15)
                  || (((op >= 5 && op <= 8) || op == 14) && pin_id > 12)
                  || (op == 15 && ins >= 16'hf003 && ins != 16'hf004);
 
+    // Queue requests must not escape from a prefetched instruction during
+    // a timed hold, after HALT, or on an out-of-bounds fetch.
+    wire issue = running && delay_count == 0 && !illegal;
+    wire [7:0] tx_head;
+    wire tx_full, tx_empty, rx_full, rx_empty;
+    byte_fifo tx_fifo (
+        .clk(clk), .clear(clear), .push(send), .pop(issue && op == 11),
+        .data_in(data[7:0]), .head(tx_head), .full(tx_full), .empty(tx_empty));
+    byte_fifo rx_fifo (
+        .clk(clk), .clear(clear), .push(issue && op == 12), .pop(take),
+        .data_in(rx_shift), .head(received), .full(rx_full), .empty(rx_empty));
+    assign status = {tx_full, !rx_empty, fault, running};
+
     always @(posedge clk) begin
         if (clear) begin
-            size <= 0;
             running <= 0;
             fault <= 0;
             driven <= 0;
@@ -54,21 +61,7 @@ module engine (
             tx_shift <= 0;
             rx_shift <= 0;
             event_out <= 0;
-            tw <= 0;
-            tr <= 0;
-            rw <= 0;
-            rr <= 0;
         end else begin
-            if (write_word && !locked && size < 64 && addr == {1'b0,size}) begin
-                program_mem[addr[5:0]] <= data;
-                size <= size + 1'b1;
-            end
-            if (send && !full) begin
-                tx[tw[1:0]] <= data[7:0];
-                tw <= tw + 1'b1;
-            end
-            if (take && rw != rr)
-                rr <= rr + 1'b1;
             if (start)
                 running <= 1;
             if (running) begin
@@ -106,16 +99,9 @@ module engine (
                             end
                         end
                         10: pc <= target;
-                        11: if (tw == tr) pc <= pc;
-                            else begin
-                                tx_shift <= tx[tr[1:0]];
-                                tr <= tr + 1'b1;
-                            end
+                        11: if (tx_empty) pc <= pc;
+                            else tx_shift <= tx_head;
                         12: if (rx_full) pc <= pc;
-                            else begin
-                                rx[rw[1:0]] <= rx_shift;
-                                rw <= rw + 1'b1;
-                            end
                         13: delay_count <= ins[11:0];
                         14: if (sampled) pc <= target;
                         15: case (ins[2:0])

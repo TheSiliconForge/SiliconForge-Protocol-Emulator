@@ -1,10 +1,12 @@
 # Leave all processor outputs arbitrary. Only prove the surrounding control logic.
-read_verilog -formal src/engine.v src/project.v
+read_verilog -formal src/byte_fifo.v src/program_store.v src/engine.v src/host_serial.v src/launch_control.v src/pin_router.v src/project.v
 blackbox engine
-prep -top tt_um_siliconforge
+prep -flatten -top tt_um_siliconforge
 delete t:engine
 memory_map
 opt_clean
 setundef -undriven -anyseq
+# Lower clocked checks for SAT on recent Yosys versions.
+async2sync
 # Require reset on the first clock. Start checking after it has taken effect.
 sat -seq 3 -set-at 1 rst_n 0 -tempinduct -maxsteps 6 -prove-asserts -verify

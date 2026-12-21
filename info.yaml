@@ -10,7 +10,12 @@ project:
   top_module: "tt_um_siliconforge"
   source_files:
     - "project.v"
+    - "byte_fifo.v"
+    - "program_store.v"
     - "engine.v"
+    - "host_serial.v"
+    - "launch_control.v"
+    - "pin_router.v"
 
 pinout:
   ui[0]: "Host CS active low"

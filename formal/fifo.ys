@@ -1,0 +1,7 @@
+read_verilog -formal -DFIFO_PROOF -Iformal src/byte_fifo.v
+prep -top byte_fifo
+memory_map
+opt_clean
+async2sync
+# Establish an empty queue, then allow arbitrary input bytes and requests.
+sat -seq 2 -set-at 1 clear 1 -tempinduct -maxsteps 5 -prove-asserts -verify

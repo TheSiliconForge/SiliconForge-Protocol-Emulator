@@ -3,15 +3,34 @@ SHELL := /bin/bash
 WAVES ?= 1
 SIM ?= icarus
 VIEWER ?= gtkwave
-RTL := src/engine.v src/project.v
+RTL := src/byte_fifo.v src/program_store.v src/engine.v src/host_serial.v src/launch_control.v src/pin_router.v src/project.v
 BENCH := test/system_tb.sv
 CASES := system engine extra spi i2c uart loader
 TESTS := $(addsuffix _tb,$(CASES))
 .DEFAULT_GOAL := test
 .PHONY: test asm lint synth $(TESTS)
 test: WAVES=0
-test: system_tb
+test: unit system_tb
 	python3 tools/check.py
+
+# Direct component tests use Icarus and do not need firmware or a viewer.
+UNITS := byte_fifo program_store host_serial launch_control pin_router engine
+UNIT_TESTS := $(addprefix unit-,$(UNITS))
+.PHONY: unit $(UNIT_TESTS)
+unit: $(UNIT_TESTS)
+
+$(UNIT_TESTS): unit-%: test/unit/%_tb.sv $(RTL)
+	mkdir -p build
+	iverilog -g2012 -s $*_tb -o build/unit-$*.vvp $^
+	vvp build/unit-$*.vvp | tee build/unit-$*.txt
+	@grep -q '^PASS $*\b' build/unit-$*.txt
+
+.PHONY: verify cocotb
+verify: test lint formal cocotb
+
+cocotb:
+	$(MAKE) -C test
+	python3 -m cocotb_tools.check_results test/results.xml
 
 asm:
 	python3 tools/assembler.py firmware/*.asm
@@ -54,6 +73,7 @@ tt_um_siliconforge_tb: system_tb
 formal:
 	mkdir -p build
 	yosys -s formal/ownership.ys | tee build/formal.log
+	yosys -s formal/fifo.ys | tee build/fifo-formal.log
 
 netlist_tb: asm synth
 ifeq ($(SIM),modelsim)
