@@ -2,6 +2,8 @@
 
 Two independent processors turn short programs into precisely timed digital I/O. A host can replace either program by reloading the chip through four pins. The same RTL implements SPI, I²C, UART, a JTAG data-register scan and a Manchester link.
 
+**[Explore the architecture, worked example and competition checklist](docs/design-guide.md)** · [Editable draw.io diagrams](docs/architecture.drawio)
+
 **Try the concurrency test first.** Engine 0 releases SCL and waits for the I²C target to let it rise. Engine 1 transmits 0x52 during the wait. The lower trace shows the eight data bits in wire order, least significant first. The plot comes from the simulated pins.
 
 ![UART byte sent while SCL is held low](docs/concurrency.svg)

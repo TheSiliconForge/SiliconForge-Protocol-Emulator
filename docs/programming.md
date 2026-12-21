@@ -16,6 +16,10 @@ Index 8 reads UI3 and writes UO1. They are separate physical pins. For true read
 
 ## Host transaction
 
+![Header snapshot, commit and START validation](host-frame.png)
+
+[Editable drawing, page 4](architecture.drawio). A deselection before edge 32 discards the partial request.
+
 The host uses SPI mode 0, MSB first. Send exactly four bytes under one low CS pulse. The chip samples MOSI on rising SCLK and updates the reply after falling SCLK. The internal synchronizer needs multiple system clocks per phase. Begin with 1 MHz SCLK at a 60 MHz core clock. Keep CS low for at least five system clocks before the first rising edge and after the last falling edge, and high for at least five between commands. Allow at least five system clocks per half-period and present data early. These are simulation-based operating recommendations. Verify board timing before increasing speed.
 
 | Byte | MOSI | MISO |

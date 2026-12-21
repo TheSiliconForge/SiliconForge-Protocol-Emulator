@@ -2,7 +2,21 @@
 
 ![Host, two processors and pin ownership](architecture.png)
 
-[Editable Graphviz drawing](architecture.dot). Regenerate it with `dot -Tpng docs/architecture.dot -o docs/architecture.png`.
+Start with the [worked example and competition checklist](design-guide.md). The [four-page draw.io source](architecture.drawio) contains the editable diagrams. The [original Graphviz sketch](architecture.dot) is a separate high-level view.
+
+## RTL map
+
+| Module | Instances | Responsibility |
+|---|---:|---|
+| [tt_um_siliconforge](../src/project.v) | 1 | Tiny Tapeout ports, two-stage input sampling, reply selection, command and peer-event wiring |
+| [host_serial](../src/host_serial.v) | 1 | Count synchronized SCLK edges, latch replies and qualify one commit per CS pulse |
+| [launch_control](../src/launch_control.v) | 1 | Check expected lengths and masks, hold configuration and issue global CLEAR or valid START |
+| [engine](../src/engine.v) | 2 | Decode, sequence, wait, shift, drive and signal independently |
+| [program_store](../src/program_store.v) | 2 | Append sequentially while unlocked, fetch by PC while locked |
+| [byte_fifo](../src/byte_fifo.v) | 4 | One TX and one RX queue per engine, four bytes each |
+| [pin_router](../src/pin_router.v) | 1 | Apply permissions, lock, reset and open-drain controls to external outputs |
+
+The shared rectangle in the system drawing groups wires. There is no shared instruction bus or arbitration cycle. Each store feeds one engine directly.
 
 ## Why two engines?
 
@@ -24,6 +38,8 @@ The wrapper in [project.v](../src/project.v) samples active-low reset and desele
 These are observable behaviors, encoded by lock, running and fault bits. An inactive core remains stopped. The global lock remains set even when both cores have stopped. The host serial interface operates in every state. CLEAR also interrupts a core that stalled indefinitely on a queue.
 
 ## Execution path
+
+![Fetch, issue and data paths inside one engine](engine.png)
 
 Each [engine](../src/engine.v) holds 64 writable 16-bit words. There is a single combinational read port per store. While loading, its address comes from the host. During execution, the low six PC bits drive the port. A seventh PC bit distinguishes fall-through at address 64 from a valid jump to zero. A fetch beyond the loaded length faults before any instruction effects. Hardware permits arbitrary raw words, so use the [assembler](../tools/assembler.py) to check operands before loading.
 
