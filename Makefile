@@ -5,7 +5,7 @@ SIM ?= icarus
 VIEWER ?= gtkwave
 RTL := src/byte_fifo.v src/program_store.v src/engine.v src/host_serial.v src/launch_control.v src/pin_router.v src/project.v
 BENCH := test/system_tb.sv
-CASES := system engine extra spi i2c uart loader
+CASES := system engine extra spi i2c uart loader adverse
 TESTS := $(addsuffix _tb,$(CASES))
 .DEFAULT_GOAL := test
 .PHONY: test asm lint synth $(TESTS)

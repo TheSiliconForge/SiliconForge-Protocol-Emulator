@@ -7,6 +7,17 @@ module system_tb;
     wire [7:0] bus = (val | ~oe) & ext;
     tt_um_siliconforge dut(ui,uo,bus,val,oe,ena,clk,rst_n);
     integer cycles=0;
+`ifdef COMPARE_M5
+    // Feed both versions the same resolved bus. Sample halfway between
+    // active edges, after combinational logic has settled.
+    wire [7:0] old_uo, old_val, old_oe;
+    m5_wrapper baseline(ui,old_uo,bus,old_val,old_oe,ena,clk,rst_n);
+    always @(negedge clk) begin
+        if({uo,val,oe}!=={old_uo,old_val,old_oe})
+            $fatal(1,"cycle %0d M5 UO/UIO/OE=%h new=%h",cycles,
+                   {old_uo,old_val,old_oe},{uo,val,oe});
+    end
+`endif
     reg od_check=0;
     always @(posedge clk) begin
         cycles <= cycles+1;
@@ -105,12 +116,17 @@ module system_tb;
             check(result,rx,"SPI MISO");
         end
     endtask
-    task automatic target_byte(input [7:0] expected,input bit ack);
-        integer j;
+    task automatic target_byte(input [7:0] expected,input bit ack, input integer period);
+        integer j, stamp;
         reg [7:0] captured;
         begin
             for(j=7;j>=0;j=j-1) begin
                 @(posedge bus[0]);
+                // Exclude the first interval, which can start on the
+                // asynchronous release of a stretched clock.
+                if(j<=5 && cycles-stamp!=period)
+                    $fatal(1,"SCL period %0d expected %0d",cycles-stamp,period);
+                stamp=cycles;
                 captured[j]=bus[1];
                 @(negedge bus[0]);
             end
@@ -125,11 +141,13 @@ module system_tb;
             end
         end
     endtask
-    task automatic i2c(input string image,input bit nack, parallel_tx);
-        integer i;
+    task automatic i2c(input string image,input integer nack_at, input bit parallel_tx);
+        integer i, period;
         reg [7:0] response;
         begin
             cmd(1,0,0);
+            // 0 = success, 1/2/3 = NACK write address/register/read address.
+            period=image=="i2c100" ? 600 : 150;
             od_check=1;
             load(image,0,3,3);
             if(parallel_tx) begin
@@ -163,13 +181,16 @@ module system_tb;
                     ticks(parallel_tx ? 6000 : 500);
                     check(oe[0],0,"SCL released during stretch");
                     ext[0]=1;
-                    target_byte('ha0,!nack);
-                    if(!nack) begin
-                        target_byte('h22,1);
+                    target_byte('ha0,nack_at!=1,period);
+                    if(nack_at!=1)
+                        target_byte('h22,nack_at!=2,period);
+                    if(nack_at==0 || nack_at==3) begin
                         @(negedge bus[1]);
                         check(bus[0],1,"repeated START");
                         @(negedge bus[0]);
-                        target_byte('ha1,1);
+                        target_byte('ha1,nack_at!=3,period);
+                    end
+                    if(nack_at==0) begin
                         for(i=7;i>=0;i=i-1) begin
                             ext[1]=response[i];
                             @(posedge bus[0]);
@@ -187,8 +208,10 @@ module system_tb;
             join
             ticks(300);
             cmd(8,0,0);
-            check(result[3:0],nack ? 2 : 4,"I2C status");
-            if(!nack) begin
+            check(result[3:0],nack_at!=0 ? 2 : 4,"I2C status");
+            if(nack_at!=0)
+                check(oe[1:0],0,"NACK released SCL/SDA");
+            if(nack_at==0) begin
                 cmd(7,0,0);
                 check(result,response,"I2C response");
             end
@@ -220,6 +243,20 @@ module system_tb;
                     check(got,tx,"UART TX");
                     check(bus[2],1,"UART stop");
                 end
+                begin : tx_timing
+                    integer bit_index, tick, width;
+                    reg [9:0] frame;
+                    frame={1'b1,tx,1'b0};
+                    width=period==6250 ? 6250 : 521;
+                    @(negedge bus[2]);
+                    for(bit_index=0;bit_index<10;bit_index=bit_index+1)
+                        for(tick=0;tick<width;tick=tick+1) begin
+                            @(negedge clk);
+                            if(oe[2]!==1 || bus[2]!==frame[bit_index])
+                                $fatal(1,"UART TX bit=%0d tick=%0d expected=%b got=%b oe=%b",
+                                       bit_index,tick,frame[bit_index],bus[2],oe[2]);
+                        end
+                end
                 begin
                     ticks(671);
                     #3 ext[3]=0;
@@ -239,6 +276,37 @@ module system_tb;
                 cmd('h87,0,0);
                 check(result,rx,"UART RX");
             end
+        end
+    endtask
+    task automatic malformed_rx(input bit uart_case);
+        integer pin;
+        begin
+            cmd(1,0,0);
+            if(uart_case) begin
+                pin=3;
+                load("uart_rx",0,0,0);
+            end else begin
+                pin=4;
+                load("manchester_rx",0,0,0);
+            end
+            launch(1);
+            ext[pin]=0;
+            if(uart_case) begin
+                ticks(50); // shorter than half a start bit
+                ext[pin]=1;
+                ticks(300);
+            end else begin
+                ticks(60);
+                ext[pin]=1;
+                ticks(60);
+                ext[pin]=0;
+                ticks(60); // first bit lacks its mid-bit transition
+                ext[pin]=1;
+            end
+            cmd(8,0,0);
+            if(uart_case) check(result[3:0],2,"UART false start fault, RX empty");
+            else check(result[3:0],2,"Manchester missing transition fault, RX empty");
+            check(oe,0,"receiver did not drive");
         end
     endtask
     task automatic manchester(input [7:0] payload);
@@ -424,6 +492,12 @@ module system_tb;
         if(suite=="extra" || suite=="system") begin
             jtag();
             for(m=0;m<4;m=m+1) manchester($random(seed));
+        end
+        if(suite=="adverse" || suite=="system") begin
+            i2c("i2c",2,0);
+            i2c("i2c100",3,0);
+            malformed_rx(1);
+            malformed_rx(0);
         end
         $display("PASS %s cycles=%0d",suite,cycles);
         $finish;
