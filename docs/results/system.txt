@@ -1,0 +1,260 @@
+CASE=system seed=12345 clock=60MHz nominal
+[6041] echo expected=0008 actual=0008
+[6711] verified echo core=0 drive=0010 od=00
+[11066] observer expected=0006 actual=0006
+[11736] verified observer core=1 drive=0100 od=00
+[13411] TX full expected=0001 actual=0001
+[14381] peer sync and dedicated I/O expected=0001 actual=0001
+[15386] blocked at RX full expected=0005 actual=0005
+[15721] FIFO order after backpressure expected=00cf actual=00cf
+[16056] FIFO order after backpressure expected=00ce actual=00ce
+[16391] FIFO order after backpressure expected=00cd actual=00cd
+[16726] FIFO order after backpressure expected=00cc actual=00cc
+[17061] FIFO order after backpressure expected=00cb actual=00cb
+[17396] FIFO order after backpressure expected=00ca actual=00ca
+[17731] blocked on TX empty expected=0001 actual=0001
+[18066] abort releases pins expected=0000 actual=0000
+[40176] store capacity expected=0040 actual=0040
+[40846] fallthrough at address 64 faults expected=0002 actual=0002
+[41186] reselection needs new image expected=0000 actual=0000
+[42526] reject empty and nonsequential load expected=8000 actual=8000
+[42946] reset during load expected=0000 actual=0000
+[44286] truncated image expected=0001 actual=0001
+[45626] conflicting masks expected=0001 actual=0001
+[46296] started expected=0001 actual=0001
+[46966] locked write expected=0002 actual=0002
+[112837] timeout fault expected=0002 actual=0002
+[112837] fault release expected=0000 actual=0000
+[114852] reset invalidated image expected=0000 actual=0000
+[123562] spi0 expected=000c actual=000c
+[124232] verified spi0 core=0 drive=000b od=00
+[124931] CPOL expected=0000 actual=0000
+[125443] SPI MOSI expected=0065 actual=0065
+[125777] SPI MISO expected=00cb actual=00cb
+[134487] spi1 expected=000c actual=000c
+[135157] verified spi1 core=0 drive=000b od=00
+[135856] CPOL expected=0000 actual=0000
+[136368] SPI MOSI expected=007a actual=007a
+[136702] SPI MISO expected=00bc actual=00bc
+[145412] spi2 expected=000c actual=000c
+[146082] verified spi2 core=0 drive=000b od=00
+[146781] CPOL expected=0001 actual=0001
+[147293] SPI MOSI expected=00c3 actual=00c3
+[147627] SPI MISO expected=00e7 actual=00e7
+[156337] spi3 expected=000c actual=000c
+[157007] verified spi3 core=0 drive=000b od=00
+[157706] CPOL expected=0001 actual=0001
+[158218] SPI MOSI expected=00ed actual=00ed
+[158552] SPI MISO expected=007d actual=007d
+[200092] i2c expected=003d actual=003d
+[200762] verified i2c core=0 drive=0003 od=03
+[207797] uart_tx expected=000a actual=000a
+[208467] verified uart_tx core=1 drive=0004 od=00
+[210221] START expected=0001 actual=0001
+[215181] concurrent UART stop expected=0001 actual=0001
+[215181] UART while SCL held low expected=0052 actual=0052
+[215181] target still stretching expected=0000 actual=0000
+[216310] SCL released during stretch expected=0000 actual=0000
+[217423] I2C target decoded expected=00a0 actual=00a0
+[218778] I2C target decoded expected=0022 actual=0022
+[219085] repeated START expected=0001 actual=0001
+[220346] I2C target decoded expected=00a1 actual=00a1
+[221823] controller NACK expected=0001 actual=0001
+[222039] STOP expected=0001 actual=0001
+[222673] I2C status expected=0004 actual=0004
+[223008] I2C response expected=0096 actual=0096
+[265888] i2c100 expected=003f actual=003f
+[266558] verified i2c100 core=0 drive=0003 od=03
+[268127] START expected=0001 actual=0001
+[268866] SCL released during stretch expected=0000 actual=0000
+[273309] I2C target decoded expected=00a0 actual=00a0
+[278714] I2C target decoded expected=0022 actual=0022
+[279921] repeated START expected=0001 actual=0001
+[284962] I2C target decoded expected=00a1 actual=00a1
+[290759] controller NACK expected=0001 actual=0001
+[291605] STOP expected=0001 actual=0001
+[292239] I2C status expected=0004 actual=0004
+[292574] I2C response expected=0096 actual=0096
+[334114] i2c expected=003d actual=003d
+[334784] verified i2c core=0 drive=0003 od=03
+[336203] START expected=0001 actual=0001
+[336792] SCL released during stretch expected=0000 actual=0000
+[337905] I2C target decoded expected=00a0 actual=00a0
+[338212] STOP expected=0001 actual=0001
+[338846] I2C status expected=0002 actual=0002
+[338846] NACK released SCL/SDA expected=0000 actual=0000
+[348226] uart9600_tx expected=000d actual=000d
+[348896] verified uart9600_tx core=0 drive=0004 od=00
+[357941] uart9600_rx expected=000d actual=000d
+[358611] verified uart9600_rx core=1 drive=0000 od=00
+[418745] UART TX expected=0081 actual=0081
+[418745] UART stop expected=0001 actual=0001
+[422452] UART RX status expected=0004 actual=0004
+[422787] UART RX expected=007e actual=007e
+[430157] uart_tx expected=000a actual=000a
+[430827] verified uart_tx core=0 drive=0004 od=00
+[439202] uart_rx expected=000c actual=000c
+[439872] verified uart_rx core=1 drive=0000 od=00
+[445581] UART TX expected=0069 actual=0069
+[445581] UART stop expected=0001 actual=0001
+[446333] UART RX status expected=0004 actual=0004
+[446668] UART RX expected=00c3 actual=00c3
+[454038] uart_tx expected=000a actual=000a
+[454708] verified uart_tx core=0 drive=0004 od=00
+[463083] uart_rx expected=000c actual=000c
+[463753] verified uart_rx core=1 drive=0000 od=00
+[469462] UART TX expected=0000 actual=0000
+[469462] UART stop expected=0001 actual=0001
+[470394] UART RX status expected=0004 actual=0004
+[470729] UART RX expected=0055 actual=0055
+[478099] uart_tx expected=000a actual=000a
+[478769] verified uart_tx core=0 drive=0004 od=00
+[487144] uart_rx expected=000c actual=000c
+[487814] verified uart_rx core=1 drive=0000 od=00
+[493523] UART TX expected=00ff actual=00ff
+[493523] UART stop expected=0001 actual=0001
+[494365] UART RX status expected=0002 actual=0002
+[517815] jtag expected=0022 actual=0022
+[518485] verified jtag core=0 drive=0007 od=00
+[519164] JTAG TAP TMS expected=0001 actual=0001
+[519224] JTAG TAP TMS expected=0001 actual=0001
+[519284] JTAG TAP TMS expected=0001 actual=0001
+[519344] JTAG TAP TMS expected=0001 actual=0001
+[519404] JTAG TAP TMS expected=0001 actual=0001
+[519494] JTAG TAP TMS expected=0000 actual=0000
+[519554] JTAG TAP TMS expected=0001 actual=0001
+[519614] JTAG TAP TMS expected=0000 actual=0000
+[519674] JTAG TAP TMS expected=0000 actual=0000
+[519734] JTAG TAP TMS expected=0000 actual=0000
+[519794] JTAG TAP TMS expected=0000 actual=0000
+[519854] JTAG TAP TMS expected=0000 actual=0000
+[519914] JTAG TAP TMS expected=0000 actual=0000
+[519974] JTAG TAP TMS expected=0000 actual=0000
+[520034] JTAG TAP TMS expected=0000 actual=0000
+[520094] JTAG TAP TMS expected=0000 actual=0000
+[520154] JTAG TAP TMS expected=0001 actual=0001
+[520214] JTAG TAP TMS expected=0001 actual=0001
+[520274] JTAG TAP TMS expected=0000 actual=0000
+[520304] JTAG TDI expected=0039 actual=0039
+[520638] JTAG TDO expected=00b6 actual=00b6
+[529348] manchester_tx expected=000c actual=000c
+[530018] verified manchester_tx core=0 drive=0010 od=00
+[538393] manchester_rx expected=000c actual=000c
+[539063] verified manchester_rx core=1 drive=0000 od=00
+[539842] Manchester preamble expected=0001 actual=0001
+[539887] Manchester first half expected=0000 actual=0000
+[539917] Manchester second half expected=0001 actual=0001
+[539947] Manchester first half expected=0001 actual=0001
+[539977] Manchester second half expected=0000 actual=0000
+[540007] Manchester first half expected=0000 actual=0000
+[540037] Manchester second half expected=0001 actual=0001
+[540067] Manchester first half expected=0000 actual=0000
+[540097] Manchester second half expected=0001 actual=0001
+[540127] Manchester first half expected=0000 actual=0000
+[540157] Manchester second half expected=0001 actual=0001
+[540187] Manchester first half expected=0001 actual=0001
+[540217] Manchester second half expected=0000 actual=0000
+[540247] Manchester first half expected=0000 actual=0000
+[540277] Manchester second half expected=0001 actual=0001
+[540307] Manchester first half expected=0001 actual=0001
+[540337] Manchester second half expected=0000 actual=0000
+[540702] Manchester status expected=0004 actual=0004
+[541037] Manchester peer decoder expected=0045 actual=0045
+[549747] manchester_tx expected=000c actual=000c
+[550417] verified manchester_tx core=0 drive=0010 od=00
+[558792] manchester_rx expected=000c actual=000c
+[559462] verified manchester_rx core=1 drive=0000 od=00
+[560241] Manchester preamble expected=0001 actual=0001
+[560286] Manchester first half expected=0000 actual=0000
+[560316] Manchester second half expected=0001 actual=0001
+[560346] Manchester first half expected=0001 actual=0001
+[560376] Manchester second half expected=0000 actual=0000
+[560406] Manchester first half expected=0000 actual=0000
+[560436] Manchester second half expected=0001 actual=0001
+[560466] Manchester first half expected=0001 actual=0001
+[560496] Manchester second half expected=0000 actual=0000
+[560526] Manchester first half expected=0000 actual=0000
+[560556] Manchester second half expected=0001 actual=0001
+[560586] Manchester first half expected=0001 actual=0001
+[560616] Manchester second half expected=0000 actual=0000
+[560646] Manchester first half expected=0000 actual=0000
+[560676] Manchester second half expected=0001 actual=0001
+[560706] Manchester first half expected=0000 actual=0000
+[560736] Manchester second half expected=0001 actual=0001
+[561101] Manchester status expected=0004 actual=0004
+[561436] Manchester peer decoder expected=0054 actual=0054
+[570146] manchester_tx expected=000c actual=000c
+[570816] verified manchester_tx core=0 drive=0010 od=00
+[579191] manchester_rx expected=000c actual=000c
+[579861] verified manchester_rx core=1 drive=0000 od=00
+[580640] Manchester preamble expected=0001 actual=0001
+[580685] Manchester first half expected=0000 actual=0000
+[580715] Manchester second half expected=0001 actual=0001
+[580745] Manchester first half expected=0001 actual=0001
+[580775] Manchester second half expected=0000 actual=0000
+[580805] Manchester first half expected=0001 actual=0001
+[580835] Manchester second half expected=0000 actual=0000
+[580865] Manchester first half expected=0000 actual=0000
+[580895] Manchester second half expected=0001 actual=0001
+[580925] Manchester first half expected=0001 actual=0001
+[580955] Manchester second half expected=0000 actual=0000
+[580985] Manchester first half expected=0001 actual=0001
+[581015] Manchester second half expected=0000 actual=0000
+[581045] Manchester first half expected=0001 actual=0001
+[581075] Manchester second half expected=0000 actual=0000
+[581105] Manchester first half expected=0000 actual=0000
+[581135] Manchester second half expected=0001 actual=0001
+[581500] Manchester status expected=0004 actual=0004
+[581835] Manchester peer decoder expected=006e actual=006e
+[590545] manchester_tx expected=000c actual=000c
+[591215] verified manchester_tx core=0 drive=0010 od=00
+[599590] manchester_rx expected=000c actual=000c
+[600260] verified manchester_rx core=1 drive=0000 od=00
+[601039] Manchester preamble expected=0001 actual=0001
+[601084] Manchester first half expected=0000 actual=0000
+[601114] Manchester second half expected=0001 actual=0001
+[601144] Manchester first half expected=0000 actual=0000
+[601174] Manchester second half expected=0001 actual=0001
+[601204] Manchester first half expected=0001 actual=0001
+[601234] Manchester second half expected=0000 actual=0000
+[601264] Manchester first half expected=0000 actual=0000
+[601294] Manchester second half expected=0001 actual=0001
+[601324] Manchester first half expected=0001 actual=0001
+[601354] Manchester second half expected=0000 actual=0000
+[601384] Manchester first half expected=0000 actual=0000
+[601414] Manchester second half expected=0001 actual=0001
+[601444] Manchester first half expected=0001 actual=0001
+[601474] Manchester second half expected=0000 actual=0000
+[601504] Manchester first half expected=0001 actual=0001
+[601534] Manchester second half expected=0000 actual=0000
+[601899] Manchester status expected=0004 actual=0004
+[602234] Manchester peer decoder expected=002b actual=002b
+[643774] i2c expected=003d actual=003d
+[644444] verified i2c core=0 drive=0003 od=03
+[645863] START expected=0001 actual=0001
+[646452] SCL released during stretch expected=0000 actual=0000
+[647565] I2C target decoded expected=00a0 actual=00a0
+[648920] I2C target decoded expected=0022 actual=0022
+[649227] STOP expected=0001 actual=0001
+[649861] I2C status expected=0002 actual=0002
+[649861] NACK released SCL/SDA expected=0000 actual=0000
+[692741] i2c100 expected=003f actual=003f
+[693411] verified i2c100 core=0 drive=0003 od=03
+[694980] START expected=0001 actual=0001
+[695719] SCL released during stretch expected=0000 actual=0000
+[700162] I2C target decoded expected=00a0 actual=00a0
+[705567] I2C target decoded expected=0022 actual=0022
+[706774] repeated START expected=0001 actual=0001
+[711815] I2C target decoded expected=00a1 actual=00a1
+[713022] STOP expected=0001 actual=0001
+[713656] I2C status expected=0002 actual=0002
+[713656] NACK released SCL/SDA expected=0000 actual=0000
+[722366] uart_rx expected=000c actual=000c
+[723036] verified uart_rx core=0 drive=0000 od=00
+[724056] UART false start fault, RX empty expected=0002 actual=0002
+[724056] receiver did not drive expected=0000 actual=0000
+[732766] manchester_rx expected=000c actual=000c
+[733436] verified manchester_rx core=0 drive=0000 od=00
+[734286] Manchester missing transition fault, RX empty expected=0002 actual=0002
+[734286] receiver did not drive expected=0000 actual=0000
+PASS system cycles=734286

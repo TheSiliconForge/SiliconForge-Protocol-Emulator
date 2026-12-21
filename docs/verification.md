@@ -1,83 +1,140 @@
 # Verification report
 
-## Reproduce the results
+**Tested revision `4af3e9f`.** Six direct module benches passed. The full pin simulation passed at **734,286 clocks** with **227 labeled comparisons** and additional timing and readback checks. The [system transcript](results/system.txt) records the cycle, expected value and observation. These results cover digital logic under simulation and the specific formal properties below.
 
-Use the [root Makefile](../Makefile) with the commands below. A successful system run ends with `PASS system` and the cycle count. Each comparison prints its cycle, expected value and observation. Transcripts and generated images live in the ignored `build/` directory. Copy transcripts elsewhere before reusing a target if comparing simulator versions.
+## Run the checks
+
+Use the repository root for all commands below. The main suite requires Bash, GNU Make, Icarus Verilog with vvp, and Python 3. No viewer or Python packages are required for `make test`.
 
 ```sh
-make test
-make system_tb SIM=modelsim WAVES=0
-make lint
-make formal
-make synth
-make netlist_tb SIM=modelsim WAVES=0
+make test                            # six direct benches + full system + software
+make unit-engine                     # processor in isolation
+make engine_tb WAVES=0               # processor through the physical pin interface
+make adverse_tb WAVES=0              # malformed traffic
 ```
 
-| Evidence | Observed result |
-|---|---|
-| Icarus 12.0 and ModelSim Intel FPGA Starter 2020.1, RTL | Both passed the expanded system suite at 602,234 cycles. The Icarus log contains 202 labeled comparisons plus in-line checks |
-| Assembler and host checks | Known encoding, malformed sources, bounds, GPIO bit order and invalid image parameters passed |
-| Tiny Tapeout cocotb 2.0.1 with Icarus | Two independent expected traces matched 376 and 331 cycles for seeds 23 and 71, including drive release |
-| Verilator lint | Passed with the wrapper filename warning disabled. The template uses project.v |
-| Yosys 0.33 | Structural check passed. Generic synthesis produced 7,467 cells, including two instruction stores |
-| Yosys SAT | Temporal induction succeeded at step 2 for the wrapper properties below |
-| Generic netlist with Icarus | Passed the M4 baseline suite at 480,825 cycles |
-| Generic netlist with ModelSim | Passed the expanded suite at 602,234 cycles, zero simulator errors or warnings |
-| Waveform export | Both RTL simulators generated SPI VCDs. GTKWave opened the ModelSim trace. The concurrency plot uses the Icarus I²C trace |
+For the extended suite, put Verilator and Yosys with ABC on PATH and install the [pinned packages](../test/requirements.txt) in a virtual environment. The run here used Icarus 12.0, Python 3.12.14, cocotb 2.0.1, Verilator 5.032 and Yosys 0.52.
 
-All 202 labeled comparisons matched across the expanded Icarus RTL, ModelSim RTL and ModelSim generic netlist runs, including their cycle numbers. To repeat the comparison, save each transcript before the next run, retain lines containing `expected=` and remove the ModelSim `# ` prefix.
+```sh
+python3 -m venv build/venv
+source build/venv/bin/activate
+python3 -m pip install -r test/requirements.txt
+make verify                          # test + lint + both proofs + cocotb
+bash test/compare_m5.sh              # optional, needs M5 in local Git history
+make netlist_tb WAVES=0              # optional, slower generic synthesis and simulation
+```
 
-The M4 baseline predates the concurrent UART test and the additional protocols. The current testbench includes both. All netlist results here use generic Yosys logic without cell delays. The technology-mapped CMOS5L implementation and its timing remain unverified.
+Each simulation target in the [Makefile](../Makefile) requires its PASS marker. Assertions in the benches call `$fatal` on mismatches. The system bench stops a deadlock after 3,000,000 cycles. Preserve logs before rerunning a target because its next run replaces them. The [CI workflow](../.github/workflows/test.yaml) runs `make test` and the cocotb suite. The lint, formal, M5 comparison and generic netlist results below are local runs.
 
-## What the tests see
+### Existing local tool installation
 
-The [SystemVerilog bench](../test/system_tb.sv) uses only external pins. It writes every word over CS/SCLK/MOSI, reads it back through MISO, checks the image length, configures the masks and sends a START. It does not initialize internal state through simulator backdoors. The system suite reloads images within one simulation. A watchdog bounds deadlocks. The clock uses an 8,333 ps half-period, a rounded simulation approximation of 60 MHz.
+If the tools were unpacked under `build/eda/usr` and the Python environment already exists, activate them from the repository root in each new Bash shell. Skip this step on systems with global EDA tools.
 
-| Area | Tested behavior | Deliberate adverse case |
+```sh
+source build/venv/bin/activate
+export PATH="$PWD/build/eda/usr/bin:$PATH"
+export VERILATOR_ROOT="$PWD/build/eda/usr/share/verilator"
+make verify
+```
+
+## Module tests
+
+Run `make unit` for all six, or use one command below. Each direct SystemVerilog bench instantiates the named RTL and checks the module's ports. Transcripts are in `build/unit-<module>.txt`. The top-level wrapper is exercised separately through its pins.
+
+| RTL and bench | Command | Stimulus and pass condition | Observed |
+|---|---|---|---|
+| [byte_fifo](../src/byte_fifo.v) · [bench](../test/unit/byte_fifo_tb.sv) | `make unit-byte_fifo` | Compare head, full and empty against a shifting reference. Cross depth 0–4 with idle, push, pop and simultaneous requests. Exercise pointer wrap, clear and 4,096 seeded steps. | PASS, 4,260 steps including setup and drain |
+| [program_store](../src/program_store.v) · [bench](../test/unit/program_store_tb.sv) | `make unit-program_store` | Reject gaps, rewrites, locked writes and overflow. Inspect every host address. Fetch all words while hiding host reads. Clear and reload a shorter image. | PASS, 256 host addresses and 64 fetch addresses |
+| [host_serial](../src/host_serial.v) · [bench](../test/unit/host_serial_tb.sv) | `make unit-host_serial` | Abort after each possible partial length. Perturb reply and RX validity after the header. Check bit order, final MOSI bit and exactly one commit even with extra clocks. | PASS, 31 aborted frames and 3 commits |
+| [launch_control](../src/launch_control.v) · [bench](../test/unit/launch_control_tb.sv) | `make unit-launch_control` | Reject empty, wrong-length, disabled and conflicting launches. Retry valid dual and single launches. Test lock, ignored commands, reset and CLEAR. | PASS, expected start pulses, masks and flags |
+| [pin_router](../src/pin_router.v) · [bench](../test/unit/pin_router_tb.sv) | `make unit-pin_router` | Select each lane and vary owner, reset, lock, MISO, request, level and open drain. The other core attempts the opposite value. Compare all three output vectors. | PASS, 15 × 3 × 64 = 2,880 cases |
+| [engine](../src/engine.v) · [bench](../test/unit/engine_tb.sv) | `make unit-engine` | Inject invalid pins, FAIL, reserved words and a bad jump. Test the final legal WAIT sample and SYNC timeout. Hold for 4,096 and 256 clocks. Forbid early or duplicate FIFO effects and check HALT versus RELEASE. | PASS, six fault cases and both outcomes at clock 65,536 |
+
+A simultaneous request uses the **pre-edge** occupancy. When full, the old head leaves and the write is ignored. When empty, the new byte enters and the read is ignored. A temporary fault-injection run removed the full guard in an isolated FIFO copy. The reference simulation detected a mismatch at step 145 and the induction run found a failing base case. The checked-in design retains the guard.
+
+## Pin-level tests
+
+[system_tb.sv](../test/system_tb.sv) drives [tt_um_siliconforge](../src/project.v) as an external host and peer. The host sends the assembled words over CS/SCLK/MOSI, checks readback and lengths over MISO, sets drive and open-drain masks, supplies payloads and issues START. No hierarchical writes preload program memory. The wired bus model resolves local drive and external lows with ideal pull-ups.
+
+Run the commands in the table for focused debugging. Counts are from **individual** Icarus runs. Each starts with its own reset. The combined run shares initialization and retains the same simulated chip across reloads, so adding individual cycle counts gives a different total.
+
+| Peer or task in the system bench | Command | What must happen | Result · cycles · labeled comparisons |
+|---|---|---|---|
+| `engine_test` | `make engine_tb WAVES=0` | TX overflow preserves the first byte. RX-full and TX-empty stall independently. Loopback returns CF through CA in order. Peer event reaches UO1. Word 65 is rejected, PC 64 faults and deselection invalidates the image. | PASS · 41,186 · 16 |
+| `loader` | `make loader_tb WAVES=0` | Reject gaps, truncation and mask conflicts. Ignore writes while locked. Reset during loading and execution. A stuck input faults and releases drive. | PASS · 73,677 · 9 |
+| `spi` | `make spi_tb WAVES=0` | All four CPOL/CPHA combinations exchange independent bytes. Check idle clock, CS edges, 30-clock half periods and 60-clock bit periods. | PASS · 43,711 · 16 |
+| `i2c` and `target_byte` | `make i2c_tb WAVES=0` | Check START, A0, 22, repeated START, A1, 96, final NACK and STOP. Measure steady write periods of 150 and 600 clocks. Require release during stretching and fault after first-address NACK. UART sends 52 during a 6,000-clock stretch. | PASS · 180,305 · 33 |
+| `uart` | `make uart_tb WAVES=0` | Check every TX tick and bit centers for 8N1 at 6,250 and 521 clocks per bit. RX accepts 512 and 530 clocks per bit at the faster setting. A low stop bit must fault. | PASS · 155,530 · 23 |
+| `jtag` and `manchester` | `make extra_tb WAVES=0` | Check 19 TMS values and independent TDI 39 and TDO B6. Check both halves of every bit in four Manchester frames and compare the second processor’s decoded byte. | PASS · 107,880 · 106 |
+| `i2c` and `malformed_rx` | `make adverse_tb WAVES=0` | NACK the register byte and read address separately. Require STOP, fault and both lines released. Reject a 50-tick false UART start and a Manchester bit with no midpoint transition. RX must remain empty. | PASS · 132,063 · 24 |
+| All tasks in sequence | `make system_tb WAVES=0` | Reload the same pair of processors across all scenarios. Require the final PASS, every comparison, all in-line checks and no watchdog. | **PASS · 734,286 · 227** |
+
+### Reading the evidence
+
+The system seed starts at 12345. Check the cycle in square brackets and compare the hexadecimal values on each line. For example, the [standalone I²C test](../test/system_tb.sv) observes the following events.
+
+| Clock | Observation | Interpretation |
+|---:|---|---|
+| 51,680 | START with SCL high | Engine 0 begins the register read. |
+| 56,640 | UART byte 0052, stop high, SCL low | Engine 1 met its deadline while the other job was blocked. |
+| 57,769 | SCL output enable 0 | The emulator has released SCL while the target holds it low. |
+| 60,544 | Repeated START with SCL high | The controller changes from write to read. |
+| 63,498 | STOP with SCL high | The controller ends the transaction. |
+| 64,132 and 64,467 | STATUS low nibble 4, then RX 0096 | The processor stopped with data pending and no fault. The host received the expected byte. |
+
+In the combined transcript these events have later timestamps. A status nibble of 2 means fault with no queued byte. This is the required **passing** outcome in the malformed-receiver tests. A zero RX byte by itself cannot distinguish an empty queue from valid data. See [STATUS and commands](programming.md).
+
+To inspect a failure, rerun only its suite with `make i2c_tb WAVES=1 VIEWER=true` (substitute the failing target). Open `build/i2c.vcd` with [system.gtkw](../test/system.gtkw). Inspect `bus`, `oe`, `ext` and the host reply around the logged cycle. The simulator clock half-period is 8,333 ps, approximately 60 MHz. See the [concurrent trace](concurrency.svg).
+
+## Independent checks and synthesis
+
+| Layer | Command and evidence | Observed result |
 |---|---|---|
-| Loader | Sequential load, length and readback, selection, reload, lock | Empty, nonsequential and truncated loads, mask conflict, reset during transfer and execution, write while locked |
-| Engine | Dedicated pins, sticky event, both FIFO directions, loopback and byte ordering | Full TX, stalled PUSH, empty PULL, 65th word rejected, fall-through beyond memory, stuck input timeout |
-| SPI | Four modes, idle polarity, clock intervals, CS and both byte directions with seeded data | Different payload on the opposite wire, phase changes between images |
-| I²C | Combined register read with START, repeated START, three ACKs, final NACK, STOP, open drain and clock stretching | NACK on first address must generate STOP and fault. During a 6,000-cycle stretch the other engine sends a byte |
-| UART | Both baud settings, simultaneous TX/RX with independent data, external edges offset from the clock | 512 and 530 cycle peer bit periods at nominal 115,200 and a malformed stop bit |
-| JTAG | 19 TMS samples through an eight-bit DR scan with TDI and TDO checked separately | Last bit exits Shift-DR |
-| Manchester | Four seeded bytes, each half-bit sampled by the bench and a second processor decoding the physical pad | Both data-dependent branch paths must maintain the same bit length |
+| Encoding and host validation | `python3 tools/check.py` · [checks](../tools/check.py) | PASS. Known encodings, 12 malformed assembler inputs, GPIO framing, MISO reply and invalid load parameters |
+| Python host and independent traces | `make cocotb` · [test.py](../test/test.py) · `test/results.xml` | PASS, 1 test, 0 failed, 0 skipped. Seeds 23 and 71 matched 376 and 331 clocks, including release |
+| Historical RTL comparison | `bash test/compare_m5.sh` · [script](../test/compare_m5.sh) · `build/m5/compare.txt` | PASS. The original M5 and current top received the same inputs. UO, UIO data and UIO enables agreed at falling-edge samples throughout the 734,286-clock suite |
+| RTL lint | `make lint` · Verilator | PASS with DECLFILENAME suppressed for the template wrapper filename |
+| Wrapper invariants | `make formal` · [ownership.ys](../formal/ownership.ys) · `build/formal.log` | PASS, temporal induction length 2 |
+| FIFO correctness | `make formal` · [fifo.ys](../formal/fifo.ys) · `build/fifo-formal.log` | PASS, temporal induction length 1 |
+| Generic synthesis | `make synth` · `build/synth.log`, `build/netlist.v` | PASS, structural check and 7,036 generic cells in the complete hierarchy |
+| Generic netlist | `make netlist_tb WAVES=0` · `build/netlist.txt` | PASS, 734,286 clocks. The 227 observations and their timestamps matched RTL |
 
-The SystemVerilog seed starts at 12345. Check the received payloads and timestamps in the transcript. The host and test peers share only pin-level behavior with the RTL. The digital model assumes ideal pull-ups, no analog delay and no metastability. Timing checks cover selected configurations. They do not constitute an exhaustive protocol compliance test.
+The Python model generates requested high, low, idle and branch intervals before assembly. It checks both engines’ UIO data and enables every clock through release. Its scope is the generated timing subset. The M5 comparison checks a larger set of transactions, but a shared implementation error can survive a comparison between versions. Independent pin peers and reference models check expected behavior.
 
-### Independent software check
+The checked-in transcript omits the simulator-specific finish message. To reproduce it with Icarus after running the system and generic targets, use these commands from Bash.
 
-The [cocotb regression](../test/test.py) constructs random high, low and idle intervals and computes expected pin values by repeating the requested intervals, including one tick for each branch. It separately assembles the program and sends it with the real Python driver. It compares every tick of both engines against the expected values and output enables until both release. This catches wrong hold counts, branch bubbles, FIFO-independent scheduling errors and pin-routing mistakes. This model covers the generated instruction subset. It is not a complete ISA emulator.
+```sh
+diff -u docs/results/system.txt <(sed -n '1,/^PASS system/p' build/system.txt)
+diff -u docs/results/system.txt <(sed -n '1,/^PASS system/p' build/netlist.txt)
+grep -c 'expected=' build/system.txt
+```
 
-### Formal scope
+Both diffs should be empty. The final command should print 227. Exact randomized payloads can vary across simulators. Historical ModelSim runs belong to the M5 report and were not rerun for this revision.
 
-[The proof script](../formal/ownership.ys) replaces both engines with unconstrained outputs. It requires reset at the first sampled clock, then allows arbitrary external inputs. The assertions at the end of [project.v](../src/project.v) check the following invariants after initialization.
+## What the proofs cover
 
-- Ownership masks cannot overlap while locked. Effective drive requests cannot overlap.
-- A configured open-drain pad cannot source a high value.
-- When unlocked, the protocol outputs are inactive. During reset or deselection all outputs and bidirectional enables are inactive.
-- Lock and both mask sets remain stable after a locked clock without CLEAR or reset.
+The [wrapper proof](../formal/ownership.ys) forces reset at the first clock and substitutes arbitrary values for both engine outputs. It checks [top-level](../src/project.v) and [router](../src/pin_router.v) assertions together after flattening.
 
-The proof covers the wrapper regardless of processor behavior. It does not establish correct instruction execution, liveness, analog glitch freedom or protocol conformance.
+- While locked, masks are disjoint. Effective drive requests never overlap.
+- A configured open-drain lane cannot drive high. While unlocked, UIO enables and protocol outputs are inactive.
+- Reset or deselection disables UIO and zeros UO, including the host return. UIO data has no external effect when its enable is zero.
+- A locked clock without CLEAR or reset preserves lock, ownership masks and open-drain configuration.
+
+The [FIFO reference](../formal/fifo_properties.vh) starts with CLEAR and then permits arbitrary push, pop, data and clear inputs. A linear shift register tracks accepted bytes using its own occupancy. Assertions compare occupancy against pointer distance, bound it by four, check flags and head, and relate every occupied circular slot to the reference. This prevents a corrupted byte behind the head from escaping the proof.
+
+Look for `Induction step proven: SUCCESS!` in **both** formal logs. Yosys can try a shorter induction length before succeeding. The proofs do not establish full instruction semantics, liveness, analog behavior or protocol compliance.
 
 ## Demonstrating reprogrammability
 
-The baseline RTL and assembler were committed at `c12b286`. The JTAG and Manchester additions used the existing instruction set and did not change those files. Verify this with the following command from the project root.
+M4 froze the original hardware and assembler. M5 added JTAG and Manchester. Compare these two fixed revisions because later work reorganized the RTL.
 
 ```sh
-git diff --exit-code c12b286 HEAD -- src/engine.v src/project.v tools/assembler.py
+git diff --exit-code c12b286 c82110a -- src tools/assembler.py
 make extra_tb WAVES=0
 ```
 
-These are planned extensions. For a blind evaluation, have another person specify a new transaction after the freeze, including permitted wires, timing tolerances and randomized input cases. Record the submitted firmware, image size, exact build revision, expected trace and failures. Use the same host command path. Count any required change to the hardware or opcode set as a failed attempt. No independent blind evaluation is claimed here.
+The diff was empty. The system test loads all protocols without rebuilding the simulated chip. For a blind extension, freeze the RTL and assembler, have another person specify a new transaction with timing bounds and randomized peer inputs, then publish the image, traces and failures. Record any required opcode or hardware change. No independent blind trial is claimed.
 
-## What remains for the team
+## Physical-design handoff
 
-- The front-end target is 60 MHz. The starter physical configuration still specifies 20 ns, equivalent to 50 MHz. Resolve the clock constraint and define external timing before physical sign-off. Review input synchronizers, reset behavior, pad timing and routing margins.
-- Check mapped area and timing on the selected IHP CMOS5L library. A generic gate count cannot establish 8×4 fit. The design contains no SRAM macros.
-- Run the Tiny Tapeout physical flow and precheck. Use the [template regression](../test/README.md) with its resulting gate-level netlist. Validate external electrical timing on the intended board.
-- Before submission, audit the public repository and its license, provide passing GDS/precheck results and identify the final tested revision. The supplied competition PDF lists 18 January 2027, 11:59 pm AoE as the submission deadline.
-
-## AI assistance
-
-OpenAI Codex assisted with reading the supplied requirements, comparing architectures, writing RTL, assembly, host tools, testbenches, formal properties, diagrams and documentation, and running local verification. The team chose the architecture. The reported checks are reproducible software runs. Human review of the design, evidence and final submission remains important.
+The tested model assumes ideal pull-ups, no metastability and no pad or cell delays. Generic Yosys gates cannot establish 8×4 fit or frequency. The firmware target is 60 MHz while the starter constraints specify 20 ns (50 MHz). Reconcile that discrepancy before sign-off. Mapped area, routed timing, Tiny Tapeout GDS, precheck, [technology gate-level regression](../test/README.md) and electrical board validation remain separate work.

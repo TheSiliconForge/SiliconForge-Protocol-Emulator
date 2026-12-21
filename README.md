@@ -10,7 +10,7 @@ Two independent processors turn short programs into precisely timed digital I/O.
 
 ## Run the tests
 
-Run GNU Make from the repository root with Bash, Python 3, Icarus Verilog and GTKWave on PATH. The main tests need no Python packages. Each individual target prints the transcript, saves it under `build/`, then opens GTKWave after a pass. Close the viewer to return to Make. Use `WAVES=0` for a terminal-only run without VCD generation.
+Run GNU Make from the repository root with Bash, Python 3 and Icarus Verilog on PATH. Start with **`make test`**. It needs no Python packages or viewer. Individual system targets save a transcript in `build/` and open GTKWave by default. Use `WAVES=0` to run headlessly or `WAVES=1 VIEWER=true` to keep a VCD without opening a window.
 
 ```sh
 make i2c_tb
@@ -21,17 +21,21 @@ make test
 
 | Target | What it checks |
 |---|---|
+| `make unit` | Six direct Icarus benches. Run one with `make unit-engine` or `make unit-byte_fifo` |
 | `make engine_tb` | FIFOs, peer events, dedicated pins, store boundary and reselection |
 | `make loader_tb` | Image length, mask conflict, write lock, timeout and reset |
 | `make spi_tb` | Four clock modes with independent transmit and receive payloads |
 | `make i2c_tb` | Combined read, concurrent UART, stretching, ACK, NACK and STOP |
 | `make uart_tb` | Duplex 8N1, baud mismatch and framing error |
 | `make extra_tb` | JTAG scan and four Manchester frames |
-| `make system_tb` or `make tt_um_siliconforge_tb` | All of the above in one simulation |
-| `make test` | Whole RTL suite and assembler checks, headless by default |
+| `make adverse_tb` | Later I²C NACKs, UART false start and missing Manchester transition |
+| `make system_tb` or `make tt_um_siliconforge_tb` | All pin-level scenarios in one simulation |
+| `make test` | Six component tests, the full pin suite, assembler and GPIO host checks |
 | `make asm` | Assemble every example into hexadecimal words and annotated listings |
 | `make lint` | Verilator RTL lint |
-| `make formal` | Yosys induction proof of wrapper properties |
+| `make formal` | Yosys induction proofs for pin ownership, lock stability and FIFO contents |
+| `make verify` | `make test` plus lint, both proofs and cocotb with its XML result check |
+| `bash test/compare_m5.sh` | Compare all three output vectors each clock against M5 using local Git history |
 | `make synth` | Yosys structural check, generic cell count and netlist |
 | `make netlist_tb WAVES=0` | Same pin tests on the generic netlist, slower than RTL |
 
@@ -43,7 +47,7 @@ The optional [cocotb test](test/README.md) exercises the Python host and checks 
 python3 -m venv build/venv
 source build/venv/bin/activate
 python3 -m pip install -r test/requirements.txt
-make -C test
+make cocotb
 ```
 
 ## Program the chip

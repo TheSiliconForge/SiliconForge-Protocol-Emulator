@@ -2,6 +2,12 @@
 
 Run the [main bench](system_tb.sv) from the repository root with `make system_tb WAVES=0`. See the [target list](../README.md) and [verification report](../docs/verification.md). This bench loads assembled firmware over the host pins. It runs on both Icarus and ModelSim.
 
+## Component and compatibility checks
+
+Run `make unit` from the repository root to exercise the six [direct benches](unit) without firmware. For a specific block, use `make unit-host_serial`, `make unit-launch_control`, `make unit-pin_router`, `make unit-program_store`, `make unit-byte_fifo` or `make unit-engine`. The separate `make engine_tb WAVES=0` target tests both processors through the host link.
+
+With M5 available in local Git history, run `bash test/compare_m5.sh` from the root. The script reads the original files into `build/m5/`, gives the baseline modules distinct names and enables the dual-instance monitor in the system bench. No checkout change is needed.
+
 ## Tiny Tapeout cocotb flow
 
 The separate [Python regression](test.py) uses the production assembler and host driver. It only observes wrapper ports and can therefore also check an externally generated Tiny Tapeout netlist.

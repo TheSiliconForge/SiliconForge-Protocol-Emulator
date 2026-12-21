@@ -27,7 +27,7 @@ The supplied competition specification puts flexibility first and gives substant
 | 8 inputs, 8 outputs, 8 bidirectional pins plus clock and reset (pp. 4–5) | Expose separate input, output and output-enable paths. Core supply is 1.2 V. Demo board I/O is 3.3 V. Document external pull-ups and any level shifting. |
 | Board supports 60 MHz (p. 4) | Use a single clock and synchronous enables. One tick is about 16.67 ns. Estimated 10 ns pad/mux round trip and roughly 66 MHz output ceiling are unmeasured. A pin toggled every tick makes a 30 MHz square wave. Budget input synchronization, peer delay and jitter separately. |
 | State lost on deselection (p. 5) | Explicit active-low reset on every fresh run. Reload after selection. Keep outputs safe until the host validates an image and starts execution. |
-| Public open-source submission by 18 January 2027, 11:59 pm AoE (pp. 2, 5–6) | Include RTL, tests, tools, examples, ISA, verification results and AI-use disclosure. Physical design is outside our scope. The submission still needs a passing Tiny Tapeout GDS flow and precheck from the physical-design team. Gate-level simulation is strongly recommended. |
+| Public open-source submission by 18 January 2027, 11:59 pm AoE (pp. 2, 5–6) | Include RTL, tests, tools, examples, ISA and verification results. Complete the submission write-up against the current FAQ. Physical design is outside our scope. The submission still needs a passing Tiny Tapeout GDS flow and precheck from the physical-design team. Gate-level simulation is strongly recommended. |
 
 ## A common programming interface
 
