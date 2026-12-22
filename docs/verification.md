@@ -1,13 +1,13 @@
 # Verification report
 
-**Tested revision `4af3e9f`.** Six direct module benches passed. The full pin simulation passed at **734,286 clocks** with **227 labeled comparisons** and additional timing and readback checks. The [system transcript](results/system.txt) records the cycle, expected value and observation. These results cover digital logic under simulation and the specific formal properties below.
+**Tested revision `a413814`.** Both pin suites passed on RTL and generic synthesized logic. Together they ran **1,502,112 clocks and 570 labeled comparisons** plus in-line checks. See the [system transcript](results/system.txt), [interface transcript](results/interface.txt) and [handoff checklist](handoff.md). Counts refer to a single run of each workload, without counting repeats on different implementations.
 
 ## Run the checks
 
 Use the repository root for all commands below. The main suite requires Bash, GNU Make, Icarus Verilog with vvp, and Python 3. No viewer or Python packages are required for `make test`.
 
 ```sh
-make test                            # six direct benches + full system + software
+make test                            # direct benches + generated programs + both pin suites + software
 make unit-engine                     # processor in isolation
 make engine_tb WAVES=0               # processor through the physical pin interface
 make adverse_tb WAVES=0              # malformed traffic
@@ -21,7 +21,7 @@ source build/venv/bin/activate
 python3 -m pip install -r test/requirements.txt
 make verify                          # test + lint + both proofs + cocotb
 bash test/compare_m5.sh              # optional, needs M5 in local Git history
-make netlist_tb WAVES=0              # optional, slower generic synthesis and simulation
+make -j3 handoff                     # verify plus both generic simulations and transcript diffs
 ```
 
 Each simulation target in the [Makefile](../Makefile) requires its PASS marker. Assertions in the benches call `$fatal` on mismatches. The system bench stops a deadlock after 3,000,000 cycles. Preserve logs before rerunning a target because its next run replaces them. The [CI workflow](../.github/workflows/test.yaml) runs `make test` and the cocotb suite. The lint, formal, M5 comparison and generic netlist results below are local runs.
@@ -52,6 +52,12 @@ Run `make unit` for all six, or use one command below. Each direct SystemVerilog
 
 A simultaneous request uses the **pre-edge** occupancy. When full, the old head leaves and the write is ignored. When empty, the new byte enters and the read is ignored. A temporary fault-injection run removed the full guard in an isolated FIFO copy. The reference simulation detected a mismatch at step 145 and the induction run found a failing base case. The checked-in design retains the guard.
 
+## Randomized instruction checks
+
+`make isa` uses [isa_vectors.py](../test/isa_vectors.py) to generate 128 assembly programs with seed 2718. It builds the expected schedule from source operations independently of the assembled words. [isa_tb.sv](../test/isa_tb.sv) loads an engine, varies inputs and the peer signal, then compares value, drive, event, status and RX head on **31,278 clocks**. All passed. Use `build/isa.txt` for vectors and `build/isa-result.txt` for the result. On mismatch the bench reports the case and tick.
+
+The generator varies pin numbers, shift direction, hold times, wait misses, branches, loop counts and HALT versus FAIL. The generated sources contain all 20 assembler mnemonics. This is constrained stimulus with a fixed program structure. It does not try every operand combination or prove arbitrary program correctness.
+
 ## Pin-level tests
 
 [system_tb.sv](../test/system_tb.sv) drives [tt_um_siliconforge](../src/project.v) as an external host and peer. The host sends the assembled words over CS/SCLK/MOSI, checks readback and lengths over MISO, sets drive and open-drain masks, supplies payloads and issues START. No hierarchical writes preload program memory. The wired bus model resolves local drive and external lows with ideal pull-ups.
@@ -67,7 +73,17 @@ Run the commands in the table for focused debugging. Counts are from **individua
 | `uart` | `make uart_tb WAVES=0` | Check every TX tick and bit centers for 8N1 at 6,250 and 521 clocks per bit. RX accepts 512 and 530 clocks per bit at the faster setting. A low stop bit must fault. | PASS · 155,530 · 23 |
 | `jtag` and `manchester` | `make extra_tb WAVES=0` | Check 19 TMS values and independent TDI 39 and TDO B6. Check both halves of every bit in four Manchester frames and compare the second processor’s decoded byte. | PASS · 107,880 · 106 |
 | `i2c` and `malformed_rx` | `make adverse_tb WAVES=0` | NACK the register byte and read address separately. Require STOP, fault and both lines released. Reject a 50-tick false UART start and a Manchester bit with no midpoint transition. RX must remain empty. | PASS · 132,063 · 24 |
-| All tasks in sequence | `make system_tb WAVES=0` | Reload the same pair of processors across all scenarios. Require the final PASS, every comparison, all in-line checks and no watchdog. | **PASS · 734,286 · 227** |
+| Original tasks in sequence | `make system_tb WAVES=0` | Reload the same pair of processors across all scenarios. Require the final PASS, every comparison, all in-line checks and no watchdog. | **PASS · 734,286 · 227** |
+
+### Interface and firmware extension suite
+
+Run `make interface_tb WAVES=0` to exercise [interface.svh](../test/interface.svh) through the same host and top-level pins. **PASS at 767,826 clocks with 343 labeled comparisons.** The [captured log](results/interface.txt) includes expected values and cycle numbers.
+
+| Task | Expected outcome | Result |
+|---|---|---|
+| `pin_walk` | Walk a single high level across the 13 UIO/UI read indices and pack the samples using INR. Select each of 15 output indices in turn and compare UO, UIO and OE. Deselect between active edges. | PASS, correct ordering and safe outputs |
+| `ps2` | Valid bytes 00, 01, D3 and A5 at 6,000, 4,800, 3,600 and 4,000 clocks per bit. Inject a bad start, parity errors on both parity paths and a bad stop. | PASS, four bytes accepted and four frames faulted with RX empty |
+| `spi_target` | Three independent pairs of 32-bit payloads with CS held low and seeded 20–40 tick half-periods. Then abort during byte one and supply a further SCK edge. | PASS, 12 bytes each direction, correct ordering, MISO release and abort fault |
 
 ### Reading the evidence
 
@@ -92,24 +108,26 @@ To inspect a failure, rerun only its suite with `make i2c_tb WAVES=1 VIEWER=true
 |---|---|---|
 | Encoding and host validation | `python3 tools/check.py` · [checks](../tools/check.py) | PASS. Known encodings, 12 malformed assembler inputs, GPIO framing, MISO reply and invalid load parameters |
 | Python host and independent traces | `make cocotb` · [test.py](../test/test.py) · `test/results.xml` | PASS, 1 test, 0 failed, 0 skipped. Seeds 23 and 71 matched 376 and 331 clocks, including release |
-| Historical RTL comparison | `bash test/compare_m5.sh` · [script](../test/compare_m5.sh) · `build/m5/compare.txt` | PASS. The original M5 and current top received the same inputs. UO, UIO data and UIO enables agreed at falling-edge samples throughout the 734,286-clock suite |
+| Historical RTL comparison | `bash test/compare_m5.sh` · [script](../test/compare_m5.sh) · `build/m5/system.txt` and `build/m5/interface.txt` | PASS. The original M5 and current top received the same inputs. UO, UIO data and UIO enables agreed at falling-edge samples throughout both suites |
 | RTL lint | `make lint` · Verilator | PASS with DECLFILENAME suppressed for the template wrapper filename |
 | Wrapper invariants | `make formal` · [ownership.ys](../formal/ownership.ys) · `build/formal.log` | PASS, temporal induction length 2 |
 | FIFO correctness | `make formal` · [fifo.ys](../formal/fifo.ys) · `build/fifo-formal.log` | PASS, temporal induction length 1 |
 | Generic synthesis | `make synth` · `build/synth.log`, `build/netlist.v` | PASS, structural check and 7,036 generic cells in the complete hierarchy |
-| Generic netlist | `make netlist_tb WAVES=0` · `build/netlist.txt` | PASS, 734,286 clocks. The 227 observations and their timestamps matched RTL |
+| Generic netlist | `make -j3 handoff` · `build/netlist.txt` and `build/netlist-interface.txt` | PASS, both suites matched RTL through their final PASS lines |
 
 The Python model generates requested high, low, idle and branch intervals before assembly. It checks both engines’ UIO data and enables every clock through release. Its scope is the generated timing subset. The M5 comparison checks a larger set of transactions, but a shared implementation error can survive a comparison between versions. Independent pin peers and reference models check expected behavior.
 
-The checked-in transcript omits the simulator-specific finish message. To reproduce it with Icarus after running the system and generic targets, use these commands from Bash.
+The transcripts omit the simulator-specific finish message. After `make -j3 handoff`, verify both baselines in Bash.
 
 ```sh
 diff -u docs/results/system.txt <(sed -n '1,/^PASS system/p' build/system.txt)
 diff -u docs/results/system.txt <(sed -n '1,/^PASS system/p' build/netlist.txt)
-grep -c 'expected=' build/system.txt
+diff -u docs/results/interface.txt <(sed -n '1,/^PASS interface/p' build/interface.txt)
+diff -u docs/results/interface.txt <(sed -n '1,/^PASS interface/p' build/netlist-interface.txt)
+grep -c 'expected=' build/system.txt build/interface.txt
 ```
 
-Both diffs should be empty. The final command should print 227. Exact randomized payloads can vary across simulators. Historical ModelSim runs belong to the M5 report and were not rerun for this revision.
+All four diffs should be empty. The final command should report 227 and 343. Exact randomized payloads can vary across simulators. Historical ModelSim runs belong to the M5 report and were not rerun for this revision.
 
 ## What the proofs cover
 
@@ -131,9 +149,11 @@ M4 froze the original hardware and assembler. M5 added JTAG and Manchester. Comp
 ```sh
 git diff --exit-code c12b286 c82110a -- src tools/assembler.py
 make extra_tb WAVES=0
+git diff --exit-code 1c34167 a413814 -- src info.yaml tools/assembler.py
+make interface_tb WAVES=0
 ```
 
-The diff was empty. The system test loads all protocols without rebuilding the simulated chip. For a blind extension, freeze the RTL and assembler, have another person specify a new transaction with timing bounds and randomized peer inputs, then publish the image, traces and failures. Record any required opcode or hardware change. No independent blind trial is claimed.
+Both diffs were empty. M10 added PS/2 receive and SPI target firmware without changing the M9 RTL, pin assignment or assembler. The same compiled simulator runs both suites. For a blind extension, freeze the RTL and assembler, have another person specify a new transaction with timing bounds and randomized peer inputs, then publish the image, traces and failures. Record any required opcode or hardware change. No independent blind trial is claimed.
 
 ## Physical-design handoff
 

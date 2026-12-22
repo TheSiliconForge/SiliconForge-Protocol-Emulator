@@ -12,9 +12,13 @@ Look for `UART while SCL held low`, `target still stretching` and finally `I2C r
 
 ## 1. Follow a signal from the board
 
+![Port directions, pin numbers and logical indices](pinout.png)
+
+[Complete pin map and elaborated hierarchy](implementation.md)
+
 ![System architecture and signal directions](architecture.png)
 
-[Open the four editable pages in diagrams.net](architecture.drawio) using **File → Open From → Device**. Each block, label and wire is editable. The PNGs are exports of the individual pages.
+[Open the seven editable pages in diagrams.net](architecture.drawio) using **File → Open From → Device**. Each block, label and wire is editable. The PNGs are exports of the individual pages.
 
 | Path | Physical connections | What the hardware does |
 |---|---|---|
@@ -82,13 +86,15 @@ def launch_demo(transfer):
 | Demonstration | Engine use and image size | What changes in software | Boundary of the demonstration |
 |---|---|---|---|
 | SPI | One engine, 12 words per mode | Edge order and idle polarity select modes 0–3 | One-byte full-duplex controller, MSB first |
+| SPI target | One engine, 36 words | Wait for external SCK edges and shift in both directions | Four bytes under one CS pulse, point-to-point mode 0 |
+| PS/2 | One engine, 25 words | Branch between even and odd parity paths | Device-to-host reception, one frame per load |
 | I²C | One engine, 61 or 63 words | Open-drain masks, clock waits, ACK branches and delay values | Single-controller combined read at nominal 400 or 100 kHz, external pull-ups required |
 | UART | Two engines for duplex, 10 TX + 12 RX words at 115,200 or 13 + 13 at 9,600 | LSB-first shifts, start detection, bit-center sampling and stop validation | One 8N1 frame per image, receiver wait timeout applies |
 | JTAG | One engine, 34 words | A TMS path directs a test access port through an eight-bit data register scan | Fixed scan sequence with a modeled peer |
 | Manchester | Two engines, 12 + 12 words | Each bit changes level at its midpoint. The receiver validates the opposite half. | Custom framing at nominal 1 Mbit/s, no continuous clock recovery |
 | Echo and observer | Two engines, 8 + 6 words | Invert, loop back, exchange a sticky event and copy UI3 to UO1 | Exercises backpressure and one-shot synchronization |
 
-All 15 [assembly files](../firmware) fit individually. The 100 kHz I²C image has **one word free**. A larger transaction may require shorter loops, host intervention or different hardware. A single engine updates at most one pin per instruction. Full-duplex UART consumes both engines in this implementation. See [pin masks and protocol details](firmware.md).
+All 17 [assembly files](../firmware) fit individually. The 100 kHz I²C image has **one word free**. A larger transaction may require shorter loops, host intervention or different hardware. A single engine updates at most one pin per instruction. Full-duplex UART consumes both engines in this implementation. See [pin masks and protocol details](firmware.md).
 
 ## 5. Match the design to Jane Street’s criteria
 
@@ -97,8 +103,8 @@ The [competition challenge and FAQ](https://blog.janestreet.com/protocol-emulato
 | Criterion | Evidence in this repository | Remaining limit or action |
 |---|---|---|
 | Reprogram after fabrication | Writable instruction stores, [assembler](../tools/assembler.py), [host](../tools/host.py) and one simulation that loads successive protocols over pins | Volatile images. CLEAR aborts both engines. An independent post-freeze challenge remains open. |
-| UART, SPI, I²C and concurrency | Test peers independently decode wire data. The stretch example measures two schedules at once. | SPI and I²C examples are controllers. USB and 10 Mbit Ethernet are stretch goals outside the demonstrated set. Manchester alone does not establish Ethernet support. |
-| Additional use cases | M5 added JTAG and Manchester using M4's RTL and assembler. See the [historical comparison](verification.md#demonstrating-reprogrammability). | Planned extensions. No blind challenge result is claimed. |
+| UART, SPI, I²C and concurrency | Test peers independently decode wire data. The stretch example measures two schedules at once. | SPI covers both roles. I²C is controller only. USB and 10 Mbit Ethernet are stretch goals outside the demonstrated set. Manchester alone does not establish Ethernet support. |
+| Additional use cases | M5 added JTAG and Manchester using M4's RTL and assembler. PS/2 and SPI target firmware run on the M9 design. See the [historical comparison](verification.md#demonstrating-reprogrammability). | These were planned tests. No independent blind challenge result is claimed. |
 | Pin budget and reset | [Pin map](../info.yaml), loader tests and formal ownership checks | Confirm board wiring, pulls, voltage compatibility and timing. |
 | Clock and I/O | At 60 MHz a tick is about 16.67 ns. Alternating HIGH and LOW every tick would produce a 30 MHz square wave. | The FAQ's roughly 10 ns pad round trip and 66 MHz output estimate are planning numbers. Neither is a measured guarantee. No competition clock minimum is assumed. |
 | IHP CMOS5L, at most 8×4 tiles | The manifest requests 8×4. Generic synthesis and simulation exercise the logic. | The planning estimate is roughly 32,000 logic cells. FPGA LUT counts cannot establish ASIC fit. Mapped fit, routed timing, GDS and precheck belong to the physical-design handoff. |

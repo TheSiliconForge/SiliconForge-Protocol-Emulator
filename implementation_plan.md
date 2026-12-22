@@ -28,6 +28,8 @@ Use one 60 MHz domain. Keep the external programming interface independent of bo
 - M6 (`4fdff19`) separates the loader, launch checks, router, instruction stores and queues. Six module benches and a FIFO proof complement the top-level checks.
 - M7 (`4af3e9f`) checks UART timing, I²C clock periods and malformed traffic. The side-by-side comparison with M5 uses the same clock and external inputs.
 - M8 (`3d24b64`) maps the [design and competition criteria](docs/design-guide.md) to editable diagrams, pin assignments and a concurrent transaction.
-- M9 records the [verification matrix](docs/verification.md) and [pin-level transcript](docs/results/system.txt).
+- M9 (`1c34167`) records the [verification matrix](docs/verification.md) and [pin-level transcript](docs/results/system.txt).
+- M10 (`a413814`) keeps the RTL fixed, exercises every programmable pin, adds PS/2 and four-byte SPI target firmware, and verifies both suites against generic logic.
+- M11 adds the [pinout and hierarchy](docs/implementation.md), the expanded verification report and the [handoff checklist](docs/handoff.md).
 
 The original Option A sketch was refined to use explicit per-pin instructions, input and output shifters and fixed pin indices. There is no additional side-set field or general-purpose scratch register file. See [architecture limits](docs/architecture.md) and [the complete ISA](docs/isa.md).

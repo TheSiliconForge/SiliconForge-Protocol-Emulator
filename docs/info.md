@@ -16,8 +16,8 @@ Select the project, idle UI0 high and UI1 low, pulse active-low reset for severa
 05 00 00 09
 ```
 
-Read status with `08 00 00 00`. Expect `40 20` in the final two bytes. Release the pin with `01 00 00 00`. The repository includes a Python assembler, host driver, programming guide, and examples for SPI, I²C, UART, JTAG and Manchester signaling. Run `make test` for the headless RTL tests.
+Read status with `08 00 00 00`. Expect `40 20` in the final two bytes. Release the pin with `01 00 00 00`. The repository includes a Python assembler, host driver, programming guide, and examples for SPI controller and target, I²C, UART, PS/2 receive, JTAG and Manchester signaling. Run `make test` for the headless RTL tests.
 
 ## External hardware
 
-Provide a digital programming host, common ground and compatible I/O levels. The demo board uses 3.3 V I/O. UO0 is continuously driven. Use separate external pull-ups for I²C SDA and SCL. Connect a suitable target or logic analyzer for each demonstration. Never connect two push-pull outputs together.
+Provide a digital programming host, common ground and compatible I/O levels. The demo board uses 3.3 V I/O. UO0 is continuously driven. Use separate external pull-ups for I²C SDA and SCL. Connect a suitable target or logic analyzer for each demonstration. Use a dedicated SPI target return wire. For PS/2 receive, connect clock to UIO5 and data to UIO6 with suitable pull-ups and translate 5 V levels to 3.3 V. Never connect two push-pull outputs together.

@@ -2,9 +2,14 @@
 
 ![Host, two processors and pin ownership](architecture.png)
 
-Start with the [worked example and competition checklist](design-guide.md). The [four-page draw.io source](architecture.drawio) contains the editable diagrams. The [original Graphviz sketch](architecture.dot) is a separate high-level view.
+Start with the [worked example and competition checklist](design-guide.md). The [seven-page draw.io source](architecture.drawio) contains the editable diagrams. The [original Graphviz sketch](architecture.dot) is a separate high-level view.
 
 ## RTL map
+
+![Hierarchy of the twelve module instances](implementation.png)
+
+[Detailed pinout and implementation](implementation.md) · [Per-pad drive logic](pin-routing.png)
+
 
 | Module | Instances | Responsibility |
 |---|---:|---|

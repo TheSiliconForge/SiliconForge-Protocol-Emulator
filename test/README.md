@@ -2,6 +2,8 @@
 
 Run the [main bench](system_tb.sv) from the repository root with `make system_tb WAVES=0`. See the [target list](../README.md) and [verification report](../docs/verification.md). This bench loads assembled firmware over the host pins. It runs on both Icarus and ModelSim.
 
+Use `make -j3 handoff` to run the complete front-end checks including both generic netlist simulations. For faster debugging, run `make isa` for randomized engine programs or `make interface_tb WAVES=0` for the pin walk, PS/2 receiver and SPI target. See the [handoff checklist](../docs/handoff.md).
+
 ## Component and compatibility checks
 
 Run `make unit` from the repository root to exercise the six [direct benches](unit) without firmware. For a specific block, use `make unit-host_serial`, `make unit-launch_control`, `make unit-pin_router`, `make unit-program_store`, `make unit-byte_fifo` or `make unit-engine`. The separate `make engine_tb WAVES=0` target tests both processors through the host link.

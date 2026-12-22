@@ -5,6 +5,8 @@ Every row below runs on the same two [processors](architecture.md). Names refer 
 | Image | Pins | Drive / OD masks | Test payload or expected result |
 |---|---|---|---|
 | spi0 through spi3 | SCK 0, MOSI 1, MISO 2, CS 3 | 000B / 00 | One byte in each direction |
+| spi_target | SCK 0, MOSI 1, MISO 2, CS 3 | 0004 / 00 | Four TX and four RX bytes under one CS |
+| ps2_rx | Device clock 5, data 6 | 0000 / 00 | Validate start, odd parity and stop before PUSH |
 | i2c, i2c100 | SCL 0, SDA 1 | 0003 / 03 | TX A0 22 A1, RX 96 with the test target |
 | uart_tx, uart9600_tx | TX 2 | 0004 / 00 | One byte per image |
 | uart_rx, uart9600_rx | RX 3 | 0000 / 00 | One start bit, eight data bits and one stop bit |
@@ -23,7 +25,36 @@ Every row below runs on the same two [processors](architecture.md). Names refer 
 | 2 | High | Before falling edge | Falling |
 | 3 | High | After falling edge | Rising |
 
-All four images use 12 words and run at 1 MHz at the nominal core clock. Modes 1 and 3 place the shift after the first transition. An SPI peripheral must meet the external data window. The test peer changes data on the opposite phase or preloads the first bit. Load the payload before START to avoid stalling with CS low. These images implement MSB-first controller transactions. Multi-byte continuous CS and peripheral operation would need other firmware.
+All four images use 12 words and run at 1 MHz at the nominal core clock. Modes 1 and 3 place the shift after the first transition. An SPI peripheral must meet the external data window. The test peer changes data on the opposite phase or preloads the first bit. Load the payload before START to avoid stalling with CS low. These images implement MSB-first controller transactions. The target image below uses different firmware and a different ownership mask.
+
+## SPI target with a continuous four-byte burst
+
+[spi_target.asm](../firmware/spi_target.asm) reverses the controller pin directions. Connect a **point-to-point** mode-0 controller, start with CS high and SCK low, preload all four reply bytes, then launch. Send exactly 32 clocks under one low CS. The test uses 20–40 core ticks per half-period, including at least 20 ticks of initial CS setup. It samples MISO at each rising edge, holds MOSI through the high phase and waits 20 ticks after the final falling edge. Drain four RX bytes in order. One engine handles both directions.
+
+Each byte uses its own eight-pass loop so the single loop counter never nests. The fourth PUSH fills the RX queue. RELEASE disables the MISO driver. If CS rises early, firmware detects it at a subsequent sampled high SCK and faults. With no further clock edge it can instead wait until timeout. **Do not share this MISO wire with another target.** This image cannot guarantee immediate asynchronous deselection. CLEAR or reset before recovering from a short transaction.
+
+## PS/2 receive with parity in the program counter
+
+[ps2_rx.asm](../firmware/ps2_rx.asm) keeps the clock and data pins passive. Connect pull-ups at compatible voltage levels and use a suitable level translator with a 5 V peer. Start while clock and data are high and begin the frame before the 65,536-clock wait timeout. The device supplies 11 falling edges for start, eight data bits LSB first, odd parity and stop.
+
+```mermaid
+flowchart LR
+    A["Start low"] --> E["Even count of ones"]
+    E -->|Data 0| E
+    E -->|Data 1| O["Odd count of ones"]
+    O -->|Data 0| O
+    O -->|Data 1| E
+    E -->|After bit 8| P["Expect parity 1"]
+    O -->|After bit 8| Q["Expect parity 0"]
+    P -->|Match| S["Check stop high"]
+    Q -->|Match| S
+    S -->|Valid| H["PUSH and HALT"]
+    P -->|Mismatch| F["FAIL"]
+    Q -->|Mismatch| F
+    S -->|Low| F
+```
+
+The PC remembers whether the data so far contains an even or odd count of ones. A one switches paths. Both paths visit exactly one LOOP per data bit, sharing the remaining count. INR samples the bit and JHIGH tests the same wire one clock later, so data must remain stable across both samples. PUSH runs only on a valid start, parity and stop. Read STATUS before draining RX. A bad frame sets fault with RX empty. The test sweeps valid periods from 3,600 to 6,000 clocks and injects four invalid frames. This is a single-frame receiver with no keyboard command transmitter.
 
 ## I²C combined read
 
