@@ -2,45 +2,9 @@
 
 **Two programmable I/O engines · 17 firmware images · Tiny Tapeout IHP CMOS5L**
 
-[Design walkthrough](docs/design-guide.md) · [Pinout](docs/implementation.md) · [ISA](docs/isa.md) · [Firmware](docs/firmware.md) · [Verification](docs/verification.md) · [Handoff](docs/handoff.md)
+[Design walkthrough](docs/design-guide.md) · [Pinout](docs/implementation.md) · [ISA](docs/isa.md) · [Firmware](docs/firmware.md) · [Verification](docs/verification.md) · [Handoff](docs/handoff.md) · [Team](#team)
 
 SiliconForge runs short programs that drive wires, sample responses and count clocks. A four-wire host loads two independent 64 × 16-bit stores. Once launched, the engines keep their own deadlines even if one has to wait for another device.
-
-**Watch UART finish while I²C waits.** In this simulation the I²C target holds SCL low for 6,000 ticks. Engine 0 releases SCL and waits. Engine 1 starts sending `0x52` 79 ticks before SCL falls and completes the 5,210-tick frame while SCL is still low. Engine 0 then finishes its register read and returns `0x96`.
-
-![Captured I²C and UART activity, aligned to START](docs/concurrency.svg)
-
-Run `make i2c_tb WAVES=0` to reproduce this transaction. [Follow the host frames and firmware instruction by instruction](docs/design-guide.md).
-
-## What runs on the same RTL
-
-| Firmware | Demonstrated operation | Pins |
-|---|---|---|
-| SPI controller | Modes 0–3, nominal 1 MHz | UIO0–3 |
-| SPI target | Three full-duplex four-byte tests, one CS pulse per burst | UIO0–3 |
-| I²C controller | Combined read, nominal 100 and 400 kHz, stretching and NACK handling | UIO0–1 |
-| UART | Duplex 8N1 at nominal 9,600 and 115,200 baud | UIO2–3 |
-| PS/2 receiver | Device clock, start, LSB-first data, odd parity and stop validation | UIO5–6 |
-| JTAG | Eight-bit data register scan with 19 TAP clocks | UIO0–3 |
-| Manchester | Custom framed transmitter and receiver at nominal 1 Mbit/s | UIO4 |
-
-Rates assume a 60 MHz system clock. The SPI target and PS/2 receiver were added after the RTL freeze using the same assembler and instruction set. [Firmware limits and wiring](docs/firmware.md)
-
-## RTL modules
-
-![Host, independent engines and output permissions](docs/architecture.png)
-
-| Source | Instances | Purpose |
-|---|---:|---|
-| [project.v](src/project.v) | 1 | Tiny Tapeout wrapper, input sampling, replies and peer-event wiring |
-| [engine.v](src/engine.v) | 2 | Instruction execution, timing, shifts, loops and fault handling |
-| [program_store.v](src/program_store.v) | 2 | Private 64-word instruction stores with readback |
-| [byte_fifo.v](src/byte_fifo.v) | 4 | Four-byte TX and RX queues for each engine |
-| [host_serial.v](src/host_serial.v) | 1 | Mode-0 command frames and reply snapshots |
-| [launch_control.v](src/launch_control.v) | 1 | Length validation, pin ownership and configuration lock |
-| [pin_router.v](src/pin_router.v) | 1 | Drive permission, open drain, output enable and reset gating |
-
-[Implementation hierarchy](docs/implementation.png) · [Inside an engine](docs/engine.png) · [Pin routing](docs/pin-routing.png) · [Seven editable draw.io pages](docs/architecture.drawio)
 
 ## Pinout
 
@@ -57,6 +21,79 @@ Rates assume a 60 MHz system clock. The SPI target and PS/2 receiver were added 
 | ENA | In from selector | Deselection disables UIO drive and zeros UO |
 
 UIO pads count once in the 24 digital pins. ENA is a selector signal. [Full bit map, masks and external connections](docs/implementation.md)
+
+## RTL modules
+
+The design has seven module types and twelve instances, including the top-level wrapper. Each engine has a private program store, a transmit FIFO and a receive FIFO.
+
+![RTL hierarchy showing the shared host, launch control, pin router and two engines with their stores and FIFOs](docs/implementation.png)
+
+| Source | Instances | Purpose |
+|---|---:|---|
+| [project.v](src/project.v) | 1 | Tiny Tapeout wrapper, input sampling, replies and peer-event wiring |
+| [engine.v](src/engine.v) | 2 | Instruction execution, timing, shifts, loops and fault handling |
+| [program_store.v](src/program_store.v) | 2 | Private 64-word instruction stores with readback |
+| [byte_fifo.v](src/byte_fifo.v) | 4 | Four-byte TX and RX queues for each engine |
+| [host_serial.v](src/host_serial.v) | 1 | Mode-0 command frames and reply snapshots |
+| [launch_control.v](src/launch_control.v) | 1 | Length validation, pin ownership and configuration lock |
+| [pin_router.v](src/pin_router.v) | 1 | Drive permission, open drain, output enable and reset gating |
+
+## Architecture
+
+The host loads both engines through one serial port. Each engine fetches instructions from its own store and can wait on an input without stalling the other. Both engines can sample the same pin. The launch controller rejects overlapping output masks, and the pin router applies those masks to every drive request.
+
+![Host, independent engines and output permissions](docs/architecture.png)
+
+<details>
+<summary>Inside one engine</summary>
+
+![Instruction fetch, timers, shifters and byte queues](docs/engine.png)
+
+[Instruction timing and execution](docs/architecture.md) · [Instruction set](docs/isa.md)
+
+</details>
+
+<details>
+<summary>Bidirectional pin routing</summary>
+
+![Drive permission, open-drain control and synchronized readback for one UIO pin](docs/pin-routing.png)
+
+[Pin routing truth table](docs/implementation.md#follow-one-bidirectional-wire)
+
+</details>
+
+[Serial host timing](docs/host-frame.png) · [Seven editable draw.io pages](docs/architecture.drawio)
+
+## UART and I²C running together
+
+Engine 0 reads an I²C register on UIO0–1 while engine 1 sends `0x52` on UIO2. The trace starts just before the I²C START condition. Times assume a 60 MHz system clock.
+
+![SCL stays low after the chip releases it. UART sends 0x52 and finishes before the target releases SCL.](docs/concurrency.svg)
+
+| Time from I²C START | What to look for |
+|---:|---|
+| 0 µs | SDA falls while SCL is high. This marks START. |
+| 0.18 µs | UART TX falls for the start bit. The eight data bits follow least significant bit first, `0 1 0 0 1 0 1 0` (`0x52`). |
+| 1.50 µs | Engine 0 pulls SCL low. The target begins stretching the clock. |
+| 2.97 µs | **SCL drive low** drops to zero. The chip has released SCL, but the target still holds the wire low. |
+| 87.02 µs | The UART stop bit ends. TX stays high at idle, so there is no edge here. |
+| 101.49 µs | The target releases SCL. Engine 0 resumes the transfer and later reads `0x96`. |
+
+Run `make i2c_tb WAVES=1 VIEWER=true` followed by `python3 tools/trace.py` to regenerate the plot. [Follow the host frames and firmware instruction by instruction](docs/design-guide.md).
+
+## What runs on the same RTL
+
+| Firmware | Demonstrated operation | Pins |
+|---|---|---|
+| SPI controller | Modes 0–3, nominal 1 MHz | UIO0–3 |
+| SPI target | Three full-duplex four-byte tests, one CS pulse per burst | UIO0–3 |
+| I²C controller | Combined read, nominal 100 and 400 kHz, stretching and NACK handling | UIO0–1 |
+| UART | Duplex 8N1 at nominal 9,600 and 115,200 baud | UIO2–3 |
+| PS/2 receiver | Device clock, start, LSB-first data, odd parity and stop validation | UIO5–6 |
+| JTAG | Eight-bit data register scan with 19 TAP clocks | UIO0–3 |
+| Manchester | Custom framed transmitter and receiver at nominal 1 Mbit/s | UIO4 |
+
+Rates assume a 60 MHz system clock. The SPI target and PS/2 receiver were added after the RTL freeze using the same assembler and instruction set. [Firmware limits and wiring](docs/firmware.md)
 
 ## Load and run
 
@@ -145,3 +182,11 @@ See the [verification matrix](docs/verification.md) for exact commands, tool ver
 - [Design alternatives](ideas.md) · [Milestones](implementation_plan.md) · [License](LICENSE)
 
 The design targets 8×4 IHP CMOS5L tiles with a nominal 60 MHz clock. RTL, firmware and verification are in scope here. The physical-design team still needs to check technology-mapped area, set timing constraints, close timing, run the Tiny Tapeout GDS flow and precheck, and simulate the final netlist. No frequency or area sign-off is implied by the generic synthesis result.
+
+## Team
+
+| Name | Affiliation |
+|---|---|
+| Muhammad Waleed Akram | University of Engineering and Technology, Lahore |
+| Rumali Siddiquia | University of Virginia, USA |
+| Abdul Muiz | University of Engineering and Technology, Lahore |
