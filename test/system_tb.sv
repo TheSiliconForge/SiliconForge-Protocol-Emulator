@@ -460,6 +460,7 @@ module system_tb;
             check(result,0,"reset invalidated image");
         end
     endtask
+    `include "test/interface.svh"
     string suite;
     integer m,seed;
     initial begin
@@ -474,6 +475,7 @@ module system_tb;
         ticks(5);
         rst_n=1;
         ticks(6);
+        if(suite=="interface") interface_test();
         if(suite=="engine" || suite=="system") engine_test();
         if(suite=="loader" || suite=="system") loader();
         if(suite=="spi" || suite=="system")

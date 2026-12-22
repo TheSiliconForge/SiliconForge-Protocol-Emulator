@@ -1,0 +1,357 @@
+CASE=interface seed=12345 clock=60MHz nominal
+[6376] pin sampler completed expected=0004 actual=0004
+[6711] UIO sample order expected=0001 actual=0001
+[7046] UI sample order expected=0000 actual=0000
+[7046] sampler passive expected=0000 actual=0000
+[13411] pin sampler completed expected=0004 actual=0004
+[13746] UIO sample order expected=0002 actual=0002
+[14081] UI sample order expected=0000 actual=0000
+[14081] sampler passive expected=0000 actual=0000
+[20446] pin sampler completed expected=0004 actual=0004
+[20781] UIO sample order expected=0004 actual=0004
+[21116] UI sample order expected=0000 actual=0000
+[21116] sampler passive expected=0000 actual=0000
+[27481] pin sampler completed expected=0004 actual=0004
+[27816] UIO sample order expected=0008 actual=0008
+[28151] UI sample order expected=0000 actual=0000
+[28151] sampler passive expected=0000 actual=0000
+[34516] pin sampler completed expected=0004 actual=0004
+[34851] UIO sample order expected=0010 actual=0010
+[35186] UI sample order expected=0000 actual=0000
+[35186] sampler passive expected=0000 actual=0000
+[41551] pin sampler completed expected=0004 actual=0004
+[41886] UIO sample order expected=0020 actual=0020
+[42221] UI sample order expected=0001 actual=0001
+[42221] sampler passive expected=0000 actual=0000
+[48586] pin sampler completed expected=0004 actual=0004
+[48921] UIO sample order expected=0040 actual=0040
+[49256] UI sample order expected=0002 actual=0002
+[49256] sampler passive expected=0000 actual=0000
+[55621] pin sampler completed expected=0004 actual=0004
+[55956] UIO sample order expected=0080 actual=0080
+[56291] UI sample order expected=0004 actual=0004
+[56291] sampler passive expected=0000 actual=0000
+[62656] pin sampler completed expected=0004 actual=0004
+[62991] UIO sample order expected=0000 actual=0000
+[63326] UI sample order expected=0008 actual=0008
+[63326] sampler passive expected=0000 actual=0000
+[69691] pin sampler completed expected=0004 actual=0004
+[70026] UIO sample order expected=0000 actual=0000
+[70361] UI sample order expected=0010 actual=0010
+[70361] sampler passive expected=0000 actual=0000
+[76726] pin sampler completed expected=0004 actual=0004
+[77061] UIO sample order expected=0000 actual=0000
+[77396] UI sample order expected=0020 actual=0020
+[77396] sampler passive expected=0000 actual=0000
+[83761] pin sampler completed expected=0004 actual=0004
+[84096] UIO sample order expected=0000 actual=0000
+[84431] UI sample order expected=0040 actual=0040
+[84431] sampler passive expected=0000 actual=0000
+[90796] pin sampler completed expected=0004 actual=0004
+[91131] UIO sample order expected=0000 actual=0000
+[91466] UI sample order expected=0080 actual=0080
+[91466] sampler passive expected=0000 actual=0000
+[93141] UIO enable expected=0001 actual=0001
+[93141] UIO value expected=0001 actual=0001
+[93141] UO value expected=0000 actual=0000
+[94816] UIO enable expected=0002 actual=0002
+[94816] UIO value expected=0002 actual=0002
+[94816] UO value expected=0000 actual=0000
+[96491] UIO enable expected=0004 actual=0004
+[96491] UIO value expected=0004 actual=0004
+[96491] UO value expected=0000 actual=0000
+[98166] UIO enable expected=0008 actual=0008
+[98166] UIO value expected=0008 actual=0008
+[98166] UO value expected=0000 actual=0000
+[99841] UIO enable expected=0010 actual=0010
+[99841] UIO value expected=0010 actual=0010
+[99841] UO value expected=0000 actual=0000
+[101516] UIO enable expected=0020 actual=0020
+[101516] UIO value expected=0020 actual=0020
+[101516] UO value expected=0000 actual=0000
+[103191] UIO enable expected=0040 actual=0040
+[103191] UIO value expected=0040 actual=0040
+[103191] UO value expected=0000 actual=0000
+[104866] UIO enable expected=0080 actual=0080
+[104866] UIO value expected=0080 actual=0080
+[104866] UO value expected=0000 actual=0000
+[106541] UIO enable expected=0000 actual=0000
+[106541] UIO value expected=0000 actual=0000
+[106541] UO value expected=0002 actual=0002
+[108216] UIO enable expected=0000 actual=0000
+[108216] UIO value expected=0000 actual=0000
+[108216] UO value expected=0004 actual=0004
+[109891] UIO enable expected=0000 actual=0000
+[109891] UIO value expected=0000 actual=0000
+[109891] UO value expected=0008 actual=0008
+[111566] UIO enable expected=0000 actual=0000
+[111566] UIO value expected=0000 actual=0000
+[111566] UO value expected=0010 actual=0010
+[113241] UIO enable expected=0000 actual=0000
+[113241] UIO value expected=0000 actual=0000
+[113241] UO value expected=0020 actual=0020
+[114916] UIO enable expected=0000 actual=0000
+[114916] UIO value expected=0000 actual=0000
+[114916] UO value expected=0040 actual=0040
+[116591] UIO enable expected=0000 actual=0000
+[116591] UIO value expected=0000 actual=0000
+[116591] UO value expected=0080 actual=0080
+[116591] deselection gates pins before next clock expected=0000 actual=0000
+[116933] deselection clears configuration expected=0000 actual=0000
+[134353] ps2_rx expected=0019 actual=0019
+[135023] verified ps2_rx core=0 drive=0000 od=00
+[141358] PS/2 passive receiver expected=0000 actual=0000
+[147358] PS/2 passive receiver expected=0000 actual=0000
+[153358] PS/2 passive receiver expected=0000 actual=0000
+[159358] PS/2 passive receiver expected=0000 actual=0000
+[165358] PS/2 passive receiver expected=0000 actual=0000
+[171358] PS/2 passive receiver expected=0000 actual=0000
+[177358] PS/2 passive receiver expected=0000 actual=0000
+[183358] PS/2 passive receiver expected=0000 actual=0000
+[189358] PS/2 passive receiver expected=0000 actual=0000
+[195358] PS/2 passive receiver expected=0000 actual=0000
+[201358] PS/2 passive receiver expected=0000 actual=0000
+[201693] PS/2 frame status expected=0004 actual=0004
+[202028] PS/2 data expected=0000 actual=0000
+[219448] ps2_rx expected=0019 actual=0019
+[220118] verified ps2_rx core=0 drive=0000 od=00
+[225253] PS/2 passive receiver expected=0000 actual=0000
+[230053] PS/2 passive receiver expected=0000 actual=0000
+[234853] PS/2 passive receiver expected=0000 actual=0000
+[239653] PS/2 passive receiver expected=0000 actual=0000
+[244453] PS/2 passive receiver expected=0000 actual=0000
+[249253] PS/2 passive receiver expected=0000 actual=0000
+[254053] PS/2 passive receiver expected=0000 actual=0000
+[258853] PS/2 passive receiver expected=0000 actual=0000
+[263653] PS/2 passive receiver expected=0000 actual=0000
+[268453] PS/2 passive receiver expected=0000 actual=0000
+[273253] PS/2 passive receiver expected=0000 actual=0000
+[273588] PS/2 frame status expected=0004 actual=0004
+[273923] PS/2 data expected=0001 actual=0001
+[291343] ps2_rx expected=0019 actual=0019
+[292013] verified ps2_rx core=0 drive=0000 od=00
+[295948] PS/2 passive receiver expected=0000 actual=0000
+[299548] PS/2 passive receiver expected=0000 actual=0000
+[303148] PS/2 passive receiver expected=0000 actual=0000
+[306748] PS/2 passive receiver expected=0000 actual=0000
+[310348] PS/2 passive receiver expected=0000 actual=0000
+[313948] PS/2 passive receiver expected=0000 actual=0000
+[317548] PS/2 passive receiver expected=0000 actual=0000
+[321148] PS/2 passive receiver expected=0000 actual=0000
+[324748] PS/2 passive receiver expected=0000 actual=0000
+[328348] PS/2 passive receiver expected=0000 actual=0000
+[331948] PS/2 passive receiver expected=0000 actual=0000
+[332283] PS/2 frame status expected=0004 actual=0004
+[332618] PS/2 data expected=00d3 actual=00d3
+[350038] ps2_rx expected=0019 actual=0019
+[350708] verified ps2_rx core=0 drive=0000 od=00
+[355043] PS/2 passive receiver expected=0000 actual=0000
+[359043] PS/2 passive receiver expected=0000 actual=0000
+[363043] PS/2 passive receiver expected=0000 actual=0000
+[367043] PS/2 passive receiver expected=0000 actual=0000
+[371043] PS/2 passive receiver expected=0000 actual=0000
+[375043] PS/2 passive receiver expected=0000 actual=0000
+[379043] PS/2 passive receiver expected=0000 actual=0000
+[383043] PS/2 passive receiver expected=0000 actual=0000
+[387043] PS/2 passive receiver expected=0000 actual=0000
+[391043] PS/2 passive receiver expected=0000 actual=0000
+[395043] PS/2 passive receiver expected=0000 actual=0000
+[395378] PS/2 frame status expected=0004 actual=0004
+[395713] PS/2 data expected=00a5 actual=00a5
+[413133] ps2_rx expected=0019 actual=0019
+[413803] verified ps2_rx core=0 drive=0000 od=00
+[418138] PS/2 passive receiver expected=0000 actual=0000
+[422138] PS/2 passive receiver expected=0000 actual=0000
+[426138] PS/2 passive receiver expected=0000 actual=0000
+[430138] PS/2 passive receiver expected=0000 actual=0000
+[434138] PS/2 passive receiver expected=0000 actual=0000
+[438138] PS/2 passive receiver expected=0000 actual=0000
+[442138] PS/2 passive receiver expected=0000 actual=0000
+[446138] PS/2 passive receiver expected=0000 actual=0000
+[450138] PS/2 passive receiver expected=0000 actual=0000
+[454138] PS/2 passive receiver expected=0000 actual=0000
+[458138] PS/2 passive receiver expected=0000 actual=0000
+[458473] PS/2 frame status expected=0002 actual=0002
+[475893] ps2_rx expected=0019 actual=0019
+[476563] verified ps2_rx core=0 drive=0000 od=00
+[480898] PS/2 passive receiver expected=0000 actual=0000
+[484898] PS/2 passive receiver expected=0000 actual=0000
+[488898] PS/2 passive receiver expected=0000 actual=0000
+[492898] PS/2 passive receiver expected=0000 actual=0000
+[496898] PS/2 passive receiver expected=0000 actual=0000
+[500898] PS/2 passive receiver expected=0000 actual=0000
+[504898] PS/2 passive receiver expected=0000 actual=0000
+[508898] PS/2 passive receiver expected=0000 actual=0000
+[512898] PS/2 passive receiver expected=0000 actual=0000
+[516898] PS/2 passive receiver expected=0000 actual=0000
+[520898] PS/2 passive receiver expected=0000 actual=0000
+[521233] PS/2 frame status expected=0002 actual=0002
+[538653] ps2_rx expected=0019 actual=0019
+[539323] verified ps2_rx core=0 drive=0000 od=00
+[543658] PS/2 passive receiver expected=0000 actual=0000
+[547658] PS/2 passive receiver expected=0000 actual=0000
+[551658] PS/2 passive receiver expected=0000 actual=0000
+[555658] PS/2 passive receiver expected=0000 actual=0000
+[559658] PS/2 passive receiver expected=0000 actual=0000
+[563658] PS/2 passive receiver expected=0000 actual=0000
+[567658] PS/2 passive receiver expected=0000 actual=0000
+[571658] PS/2 passive receiver expected=0000 actual=0000
+[575658] PS/2 passive receiver expected=0000 actual=0000
+[579658] PS/2 passive receiver expected=0000 actual=0000
+[583658] PS/2 passive receiver expected=0000 actual=0000
+[583993] PS/2 frame status expected=0002 actual=0002
+[601413] ps2_rx expected=0019 actual=0019
+[602083] verified ps2_rx core=0 drive=0000 od=00
+[606418] PS/2 passive receiver expected=0000 actual=0000
+[610418] PS/2 passive receiver expected=0000 actual=0000
+[614418] PS/2 passive receiver expected=0000 actual=0000
+[618418] PS/2 passive receiver expected=0000 actual=0000
+[622418] PS/2 passive receiver expected=0000 actual=0000
+[626418] PS/2 passive receiver expected=0000 actual=0000
+[630418] PS/2 passive receiver expected=0000 actual=0000
+[634418] PS/2 passive receiver expected=0000 actual=0000
+[638418] PS/2 passive receiver expected=0000 actual=0000
+[642418] PS/2 passive receiver expected=0000 actual=0000
+[646418] PS/2 passive receiver expected=0000 actual=0000
+[646753] PS/2 frame status expected=0002 actual=0002
+[671543] spi_target expected=0024 actual=0024
+[672213] verified spi_target core=0 drive=0004 od=00
+[673888] SPI target before select expected=0000 actual=0000
+[673912] SPI target drives only MISO expected=0004 actual=0004
+[673969] SPI target drives only MISO expected=0004 actual=0004
+[674032] SPI target drives only MISO expected=0004 actual=0004
+[674098] SPI target drives only MISO expected=0004 actual=0004
+[674162] SPI target drives only MISO expected=0004 actual=0004
+[674217] SPI target drives only MISO expected=0004 actual=0004
+[674277] SPI target drives only MISO expected=0004 actual=0004
+[674350] SPI target drives only MISO expected=0004 actual=0004
+[674414] SPI target drives only MISO expected=0004 actual=0004
+[674473] SPI target drives only MISO expected=0004 actual=0004
+[674548] SPI target drives only MISO expected=0004 actual=0004
+[674617] SPI target drives only MISO expected=0004 actual=0004
+[674682] SPI target drives only MISO expected=0004 actual=0004
+[674748] SPI target drives only MISO expected=0004 actual=0004
+[674813] SPI target drives only MISO expected=0004 actual=0004
+[674882] SPI target drives only MISO expected=0004 actual=0004
+[674939] SPI target drives only MISO expected=0004 actual=0004
+[675001] SPI target drives only MISO expected=0004 actual=0004
+[675073] SPI target drives only MISO expected=0004 actual=0004
+[675138] SPI target drives only MISO expected=0004 actual=0004
+[675206] SPI target drives only MISO expected=0004 actual=0004
+[675281] SPI target drives only MISO expected=0004 actual=0004
+[675348] SPI target drives only MISO expected=0004 actual=0004
+[675414] SPI target drives only MISO expected=0004 actual=0004
+[675477] SPI target drives only MISO expected=0004 actual=0004
+[675526] SPI target drives only MISO expected=0004 actual=0004
+[675580] SPI target drives only MISO expected=0004 actual=0004
+[675643] SPI target drives only MISO expected=0004 actual=0004
+[675705] SPI target drives only MISO expected=0004 actual=0004
+[675773] SPI target drives only MISO expected=0004 actual=0004
+[675837] SPI target drives only MISO expected=0004 actual=0004
+[675891] SPI target drives only MISO expected=0004 actual=0004
+[675940] SPI target releases MISO expected=0000 actual=0000
+[676275] SPI target status expected=0004 actual=0004
+[676275] SPI target MISO high half expected=65db actual=65db
+[676275] SPI target MISO low half expected=0fcb actual=0fcb
+[676610] SPI target MOSI order expected=00b2 actual=00b2
+[676945] SPI target MOSI order expected=00d2 actual=00d2
+[677280] SPI target MOSI order expected=0084 actual=0084
+[677615] SPI target MOSI order expected=0065 actual=0065
+[677950] SPI target drained expected=0000 actual=0000
+[702740] spi_target expected=0024 actual=0024
+[703410] verified spi_target core=0 drive=0004 od=00
+[705085] SPI target before select expected=0000 actual=0000
+[705105] SPI target drives only MISO expected=0004 actual=0004
+[705151] SPI target drives only MISO expected=0004 actual=0004
+[705211] SPI target drives only MISO expected=0004 actual=0004
+[705277] SPI target drives only MISO expected=0004 actual=0004
+[705343] SPI target drives only MISO expected=0004 actual=0004
+[705414] SPI target drives only MISO expected=0004 actual=0004
+[705473] SPI target drives only MISO expected=0004 actual=0004
+[705529] SPI target drives only MISO expected=0004 actual=0004
+[705596] SPI target drives only MISO expected=0004 actual=0004
+[705658] SPI target drives only MISO expected=0004 actual=0004
+[705707] SPI target drives only MISO expected=0004 actual=0004
+[705767] SPI target drives only MISO expected=0004 actual=0004
+[705836] SPI target drives only MISO expected=0004 actual=0004
+[705902] SPI target drives only MISO expected=0004 actual=0004
+[705965] SPI target drives only MISO expected=0004 actual=0004
+[706017] SPI target drives only MISO expected=0004 actual=0004
+[706071] SPI target drives only MISO expected=0004 actual=0004
+[706138] SPI target drives only MISO expected=0004 actual=0004
+[706212] SPI target drives only MISO expected=0004 actual=0004
+[706280] SPI target drives only MISO expected=0004 actual=0004
+[706333] SPI target drives only MISO expected=0004 actual=0004
+[706388] SPI target drives only MISO expected=0004 actual=0004
+[706450] SPI target drives only MISO expected=0004 actual=0004
+[706517] SPI target drives only MISO expected=0004 actual=0004
+[706577] SPI target drives only MISO expected=0004 actual=0004
+[706624] SPI target drives only MISO expected=0004 actual=0004
+[706687] SPI target drives only MISO expected=0004 actual=0004
+[706750] SPI target drives only MISO expected=0004 actual=0004
+[706815] SPI target drives only MISO expected=0004 actual=0004
+[706884] SPI target drives only MISO expected=0004 actual=0004
+[706948] SPI target drives only MISO expected=0004 actual=0004
+[707004] SPI target drives only MISO expected=0004 actual=0004
+[707047] SPI target releases MISO expected=0000 actual=0000
+[707382] SPI target status expected=0004 actual=0004
+[707382] SPI target MISO high half expected=f739 actual=f739
+[707382] SPI target MISO low half expected=50ee actual=50ee
+[707717] SPI target MOSI order expected=0010 actual=0010
+[708052] SPI target MOSI order expected=00ae actual=00ae
+[708387] SPI target MOSI order expected=00bd actual=00bd
+[708722] SPI target MOSI order expected=0021 actual=0021
+[709057] SPI target drained expected=0000 actual=0000
+[733847] spi_target expected=0024 actual=0024
+[734517] verified spi_target core=0 drive=0004 od=00
+[736192] SPI target before select expected=0000 actual=0000
+[736226] SPI target drives only MISO expected=0004 actual=0004
+[736297] SPI target drives only MISO expected=0004 actual=0004
+[736358] SPI target drives only MISO expected=0004 actual=0004
+[736410] SPI target drives only MISO expected=0004 actual=0004
+[736458] SPI target drives only MISO expected=0004 actual=0004
+[736511] SPI target drives only MISO expected=0004 actual=0004
+[736564] SPI target drives only MISO expected=0004 actual=0004
+[736624] SPI target drives only MISO expected=0004 actual=0004
+[736702] SPI target drives only MISO expected=0004 actual=0004
+[736776] SPI target drives only MISO expected=0004 actual=0004
+[736833] SPI target drives only MISO expected=0004 actual=0004
+[736884] SPI target drives only MISO expected=0004 actual=0004
+[736941] SPI target drives only MISO expected=0004 actual=0004
+[737004] SPI target drives only MISO expected=0004 actual=0004
+[737071] SPI target drives only MISO expected=0004 actual=0004
+[737136] SPI target drives only MISO expected=0004 actual=0004
+[737190] SPI target drives only MISO expected=0004 actual=0004
+[737235] SPI target drives only MISO expected=0004 actual=0004
+[737289] SPI target drives only MISO expected=0004 actual=0004
+[737350] SPI target drives only MISO expected=0004 actual=0004
+[737409] SPI target drives only MISO expected=0004 actual=0004
+[737462] SPI target drives only MISO expected=0004 actual=0004
+[737525] SPI target drives only MISO expected=0004 actual=0004
+[737582] SPI target drives only MISO expected=0004 actual=0004
+[737641] SPI target drives only MISO expected=0004 actual=0004
+[737716] SPI target drives only MISO expected=0004 actual=0004
+[737781] SPI target drives only MISO expected=0004 actual=0004
+[737832] SPI target drives only MISO expected=0004 actual=0004
+[737876] SPI target drives only MISO expected=0004 actual=0004
+[737919] SPI target drives only MISO expected=0004 actual=0004
+[737971] SPI target drives only MISO expected=0004 actual=0004
+[738023] SPI target drives only MISO expected=0004 actual=0004
+[738064] SPI target releases MISO expected=0000 actual=0000
+[738399] SPI target status expected=0004 actual=0004
+[738399] SPI target MISO high half expected=9fcf actual=9fcf
+[738399] SPI target MISO low half expected=6c3f actual=6c3f
+[738734] SPI target MOSI order expected=00a2 actual=00a2
+[739069] SPI target MOSI order expected=005f actual=005f
+[739404] SPI target MOSI order expected=00be actual=00be
+[739739] SPI target MOSI order expected=0044 actual=0044
+[740074] SPI target drained expected=0000 actual=0000
+[764864] spi_target expected=0024 actual=0024
+[765534] verified spi_target core=0 drive=0004 od=00
+[767209] SPI target before select expected=0000 actual=0000
+[767244] SPI target drives only MISO expected=0004 actual=0004
+[767302] SPI target drives only MISO expected=0004 actual=0004
+[767364] SPI target drives only MISO expected=0004 actual=0004
+[767491] SPI target releases MISO expected=0000 actual=0000
+[767826] SPI target status expected=0002 actual=0002
+PASS interface cycles=767826

@@ -10,5 +10,7 @@ done
 make asm
 iverilog -g2012 -s system_tb -DCOMPARE_M5 -o build/m5/compare.vvp \
     build/m5/{engine,project}.v src/*.v test/system_tb.sv
-vvp build/m5/compare.vvp +CASE=system | tee build/m5/compare.txt
-grep -q '^PASS system cycles=' build/m5/compare.txt
+for suite in system interface; do
+    vvp build/m5/compare.vvp "+CASE=$suite" | tee "build/m5/$suite.txt"
+    grep -q "^PASS $suite cycles=" "build/m5/$suite.txt"
+done
