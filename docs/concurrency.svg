@@ -1,41 +1,41 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1220 420" width="1220" height="420">
-<rect width="1220" height="420" fill="#f7fafc"/>
-<g font-family="DejaVu Sans, sans-serif" fill="#122e44">
-<text x="24" y="36" font-size="24">A UART frame fits inside one stretched I²C clock</text>
+<rect width="1220" height="420" fill="#ffffff"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#171717">
+<text x="24" y="36" font-size="24">UART TX finishes while the I²C target holds SCL low</text>
 <text x="24" y="65" font-size="15">RTL simulation   /   60 MHz nominal   /   Time relative to START</text>
-<path stroke="#cad8e4" d="M216.66666666666666,87 V370"/>
+<path stroke="#bbbbbb" stroke-dasharray="3 4" d="M216.66666666666666,87 V370"/>
 <text x="210.66666666666666" y="396" font-size="14">0</text>
-<path stroke="#cad8e4" d="M300.0,87 V370"/>
+<path stroke="#bbbbbb" stroke-dasharray="3 4" d="M300.0,87 V370"/>
 <text x="294.0" y="396" font-size="14">10</text>
-<path stroke="#cad8e4" d="M383.3333333333333,87 V370"/>
+<path stroke="#bbbbbb" stroke-dasharray="3 4" d="M383.3333333333333,87 V370"/>
 <text x="377.3333333333333" y="396" font-size="14">20</text>
-<path stroke="#cad8e4" d="M466.6666666666667,87 V370"/>
+<path stroke="#bbbbbb" stroke-dasharray="3 4" d="M466.6666666666667,87 V370"/>
 <text x="460.6666666666667" y="396" font-size="14">30</text>
-<path stroke="#cad8e4" d="M550.0,87 V370"/>
+<path stroke="#bbbbbb" stroke-dasharray="3 4" d="M550.0,87 V370"/>
 <text x="544.0" y="396" font-size="14">40</text>
-<path stroke="#cad8e4" d="M633.3333333333333,87 V370"/>
+<path stroke="#bbbbbb" stroke-dasharray="3 4" d="M633.3333333333333,87 V370"/>
 <text x="627.3333333333333" y="396" font-size="14">50</text>
-<path stroke="#cad8e4" d="M716.6666666666666,87 V370"/>
+<path stroke="#bbbbbb" stroke-dasharray="3 4" d="M716.6666666666666,87 V370"/>
 <text x="710.6666666666666" y="396" font-size="14">60</text>
-<path stroke="#cad8e4" d="M800.0,87 V370"/>
+<path stroke="#bbbbbb" stroke-dasharray="3 4" d="M800.0,87 V370"/>
 <text x="794.0" y="396" font-size="14">70</text>
-<path stroke="#cad8e4" d="M883.3333333333334,87 V370"/>
+<path stroke="#bbbbbb" stroke-dasharray="3 4" d="M883.3333333333334,87 V370"/>
 <text x="877.3333333333334" y="396" font-size="14">80</text>
-<path stroke="#cad8e4" d="M966.6666666666666,87 V370"/>
+<path stroke="#bbbbbb" stroke-dasharray="3 4" d="M966.6666666666666,87 V370"/>
 <text x="960.6666666666666" y="396" font-size="14">90</text>
-<path stroke="#cad8e4" d="M1050.0,87 V370"/>
+<path stroke="#bbbbbb" stroke-dasharray="3 4" d="M1050.0,87 V370"/>
 <text x="1044.0" y="396" font-size="14">100</text>
-<path stroke="#cad8e4" d="M1133.3333333333333,87 V370"/>
+<path stroke="#bbbbbb" stroke-dasharray="3 4" d="M1133.3333333333333,87 V370"/>
 <text x="1127.3333333333333" y="396" font-size="14">110</text>
 <text x="1176" y="396" font-size="14">µs</text>
 <text x="25" y="123" font-size="16">SCL</text>
-<path d="M175,99 H229.17 V131 H1062.43 V99 H1071.11 V131 H1083.19 V99 H1091.94 V131 H1104.03 V99 H1112.78 V131 H1124.86 V99 H1133.61 V131 H1145.69 V99 H1154.44 V131 H1166.53 V99 H1175" fill="none" stroke="#205994" stroke-width="2.8"/>
+<path d="M175,99 H229.17 V131 H1062.43 V99 H1071.11 V131 H1083.19 V99 H1091.94 V131 H1104.03 V99 H1112.78 V131 H1124.86 V99 H1133.61 V131 H1145.69 V99 H1154.44 V131 H1166.53 V99 H1175" fill="none" stroke="#171717" stroke-width="2.2"/>
 <text x="25" y="195" font-size="16">SCL drive low</text>
-<path d="M175,203 H229.17 V171 H241.39 V203 H1071.11 V171 H1083.19 V203 H1091.94 V171 H1104.03 V203 H1112.78 V171 H1124.86 V203 H1133.61 V171 H1145.69 V203 H1154.44 V171 H1166.53 V203 H1175" fill="none" stroke="#205994" stroke-width="2.8"/>
+<path d="M175,203 H229.17 V171 H241.39 V203 H1071.11 V171 H1083.19 V203 H1091.94 V171 H1104.03 V203 H1112.78 V171 H1124.86 V203 H1133.61 V171 H1145.69 V203 H1154.44 V171 H1166.53 V203 H1175" fill="none" stroke="#171717" stroke-width="2.2"/>
 <text x="25" y="267" font-size="16">SDA</text>
-<path d="M175,243 H216.67 V275 H235.56 V243 H1077.36 V275 H1098.19 V243 H1119.03 V275 H1175" fill="none" stroke="#205994" stroke-width="2.8"/>
+<path d="M175,243 H216.67 V275 H235.56 V243 H1077.36 V275 H1098.19 V243 H1119.03 V275 H1175" fill="none" stroke="#171717" stroke-width="2.2"/>
 <text x="25" y="339" font-size="16">UART TX</text>
-<path d="M175,315 H218.19 V347 H362.92 V315 H435.28 V347 H580.00 V315 H652.36 V347 H724.72 V315 H797.08 V347 H869.44 V315 H1175" fill="none" stroke="#107765" stroke-width="2.8"/>
+<path d="M175,315 H218.19 V347 H362.92 V315 H435.28 V347 H580.00 V315 H652.36 V347 H724.72 V315 H797.08 V347 H869.44 V315 H1175" fill="none" stroke="#171717" stroke-width="2.2"/>
 <text x="234.375" y="369" font-size="14">start</text>
 <text x="322.7361111111111" y="369" font-size="14">0</text>
 <text x="395.09722222222223" y="369" font-size="14">1</text>

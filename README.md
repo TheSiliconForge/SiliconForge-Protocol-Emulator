@@ -6,7 +6,7 @@
 
 SiliconForge runs short programs that drive wires, sample responses and count clocks. A four-wire host loads two independent 64 × 16-bit stores. Once launched, the engines keep their own deadlines even if one has to wait for another device.
 
-**Watch a UART frame fit inside a single stretched I²C clock.** In this simulation the I²C target holds SCL low for 6,000 ticks. Engine 0 releases SCL and waits. Engine 1 sends `0x52` in 5,210 ticks. Engine 0 then finishes its register read and returns `0x96`.
+**Watch UART finish while I²C waits.** In this simulation the I²C target holds SCL low for 6,000 ticks. Engine 0 releases SCL and waits. Engine 1 starts sending `0x52` 79 ticks before SCL falls and completes the 5,210-tick frame while SCL is still low. Engine 0 then finishes its register read and returns `0x96`.
 
 ![Captured I²C and UART activity, aligned to START](docs/concurrency.svg)
 

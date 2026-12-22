@@ -53,7 +53,7 @@ The same issue logic can instead wait for an external level, branch on a sampled
 
 ## 3. Load two independent jobs
 
-![One START frame launches two firmware images on disjoint pins](concurrent-load.png)
+![UART bit boundaries and I²C clock stretching after a joint launch](concurrent-load.png)
 
 This is the setup used by the concurrent case in [system_tb.sv](../test/system_tb.sv). The equivalent Python call below assumes a four-byte mode-0 transfer function connected to the programming pins. See the [GPIO adapter](programming.md#gpio-adapter).
 
@@ -77,9 +77,7 @@ def launch_demo(transfer):
 4. Engine 1 shifts 0x52 out on UIO2. The start bit, eight data bits and stop bit occupy 5,210 clocks. Engine 1 has its own instruction fetch and timer, so the I²C wait cannot delay those bits.
 5. The target releases SCL. The controller sends address 0x50 for write, register 0x22, a repeated START and address 0x50 for read. It receives 0x96, sends a final NACK and STOP, then leaves the byte for the host.
 
-![Measured simulation trace with SCL, local SCL drive, SDA and UART](concurrency.svg)
-
-**Read the first two traces together.** During the stretch, the local low-drive request disappears while SCL stays low. That difference identifies the external target as the device holding the bus. To regenerate this plot from pins, run `make i2c_tb WAVES=1 VIEWER=true` and `python3 tools/trace.py`.
+**Read the first two traces together.** During the stretch, the local low-drive request disappears while SCL stays low. That difference identifies the external target as the device holding the bus. The drawing uses the same pin transitions as the [simulation plot](concurrency.svg). To regenerate the SVG, run `make i2c_tb WAVES=1 VIEWER=true` and `python3 tools/trace.py`.
 
 ## 4. Change the protocol without rebuilding the chip
 

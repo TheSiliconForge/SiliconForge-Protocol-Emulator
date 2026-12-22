@@ -41,19 +41,19 @@ def x(t):
 
 
 svg = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1220 420" width="1220" height="420">',
-       '<rect width="1220" height="420" fill="#f7fafc"/>',
-       '<g font-family="DejaVu Sans, sans-serif" fill="#122e44">']
+       '<rect width="1220" height="420" fill="#ffffff"/>',
+       '<g font-family="DejaVu Sans, sans-serif" fill="#171717">']
 
 
 def label(px, py, text, size=16):
     svg.append(f'<text x="{px}" y="{py}" font-size="{size}">{text}</text>')
 
 
-label(24, 36, "A UART frame fits inside one stretched I²C clock", 24)
+label(24, 36, "UART TX finishes while the I²C target holds SCL low", 24)
 label(24, 65, "RTL simulation   /   60 MHz nominal   /   Time relative to START", 15)
 for us in range(0, 111, 10):
     px = x(start+60*us)
-    svg.append(f'<path stroke="#cad8e4" d="M{px},87 V370"/>')
+    svg.append(f'<path stroke="#bbbbbb" stroke-dasharray="3 4" d="M{px},87 V370"/>')
     label(px-6, 396, str(us), 14)
 label(1176, 396, "µs", 14)
 for i, ((_, _, title), trace) in enumerate(zip(signals, traces)):
@@ -64,8 +64,7 @@ for i, ((_, _, title), trace) in enumerate(zip(signals, traces)):
     for t, v in trace:
         if lo < t < hi:
             path += f" H{x(t):.2f} V{y-32*v}"
-    color = "#107765" if i == 3 else "#205994"
-    svg.append(f'<path d="{path} H1175" fill="none" stroke="{color}" stroke-width="2.8"/>')
+    svg.append(f'<path d="{path} H1175" fill="none" stroke="#171717" stroke-width="2.2"/>')
 for i, name in enumerate(["start", *reversed("01010010"), "stop"]):
     center = edge+521*(i+0.5)
     level = [v for t, v in traces[3] if t <= center][-1]

@@ -16,7 +16,7 @@ Index 8 reads UI3 and writes UO1. They are separate physical pins. For true read
 
 ## Host transaction
 
-![Header snapshot, commit and START validation](host-frame.png)
+![32-bit serial frame with the reply latch and commit edges](host-frame.png)
 
 [Editable drawing, page 4](architecture.drawio). A deselection before edge 32 discards the partial request.
 
